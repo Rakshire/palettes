@@ -211,3 +211,21 @@ transparent without prohibited image analysis, so rectangular backing can still
 be visible around transparent or letterboxed raster assets. Users who prefer
 cleaner visuals can disable it; users who encounter disappearing transparent
 artwork can keep it enabled.
+
+## 2026-12-13 — classed controls keep transparent backgrounds
+
+A remaining black rectangle over media on the interactive site was traced
+to the generic control-surface rule. The site uses large classed `<button>`
+elements with utility classes such as `absolute inset-0 z-10` as invisible
+click-capture layers above video/image content. Painting every button with
+`--pt-bg-button` made those layers opaque and hid the media beneath them.
+
+The extension now separates control text/border theming from background
+surfacing. All buttons still receive palette text and border colors, but only
+classless native-style buttons receive the generic palette button background.
+Classed custom controls remain transparent unless the page's preserved
+background image/gradient supplies a surface. This is a heuristic, but it is
+pure CSS, bounded, and avoids runtime geometry or DOM inspection. The trade-off
+is that some classed buttons may look less filled-in after their author colors
+are neutralized; readability is preserved through themed text, borders, focus
+states, and preserved background images.

@@ -24,6 +24,8 @@ custom properties selected by the user.
 - Reload-resistant activation: bounded root guards reapply theme variables when
   site hydration/startup code removes them.
 - CSS mask-icon compatibility: icons drawn with masks keep palette-colored ink
+- Overlay-safe control handling: transparent media click-capture buttons are
+  not painted into opaque rectangles.
   through a tiny bounded, user-disableable compatibility scan. The scan checks
   masks only; it does not inspect colours or image pixels.
 - No network calls, telemetry, analytics, donation links, AI integrations, or

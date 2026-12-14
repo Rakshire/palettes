@@ -57,6 +57,10 @@ the user-facing reference. The extension must not depend on an earlier skins pro
    and rendered screenshot pixels for ordinary opaque images, CSS background
    images, transparent raster images, inline SVG backing behavior, and CSS
    mask-icon compatibility.
+6. Do not turn transparent click-capture controls into opaque overlays. Because
+   application frameworks often use classed empty buttons as invisible media
+   overlays, generic button background coloring is limited to classless native
+   controls; classed controls still receive themed text and border colors.
 
 ### Performance and architecture
 
@@ -99,8 +103,8 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 
 - Import/export of theme files.
 - Automatic per-site theme selection.
-- Runtime image-content analysis. The neutral backing is a deterministic
-  compromise, not an attempt to classify or edit image pixels.
+- Runtime image-content analysis. The translucent raster backing is a
+  deterministic compromise, not an attempt to classify or edit image pixels.
 - Forcing themes into closed shadow DOM.
 - Chrome/Chromium support. The API is mostly WebExtensions-compatible, but the
   project is designed and verified for Firefox first.

@@ -141,3 +141,17 @@ all extension variables and activation attributes from the document root and
 verifies that the extension restores them without another settings change.
 
 The affected page repeatedly activated correctly in headless reload checks.
+
+## 2026-12-13 — opaque media click overlays
+
+After the raster/SVG backing fix, the user still saw a solid black rectangle
+over the media pane. Public reproduction on a public media page found the
+same structure: a large `<button class="absolute inset-0 z-10 cursor-default">`
+situated above video elements. Before the fix its computed background was the
+palette button color (`rgb(24, 19, 7)` in Gilded), confirming that the generic
+button-surface rule—not the translucent media backing—was responsible.
+
+Restricting generic button backgrounds to classless native controls made the
+real site overlay compute as transparent, and the underlying video became
+visible in the headless screenshot. A fixture regression test now covers this
+transparent media-overlay button pattern.

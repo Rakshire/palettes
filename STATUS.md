@@ -32,7 +32,7 @@ Initial standalone implementation.
   never inspects colours or image pixels.
 - Added static guardrails keeping that scan bounded.
 - Static tests: 16 passing.
-- Firefox integration tests: 18 passing.
+- Firefox integration tests: 19 passing.
 - Real-site smoke checks: Wikipedia and MDN themed readably; Wikipedia's
   masked toolbar icons were initially invisible and are now visible after the
   compatibility fix. `example.com` DNS resolution failed environmentally during
@@ -42,13 +42,16 @@ Initial standalone implementation.
   media backing to translucent raster-only backing after rectangular SVG/icon
   artifacts were reproduced on Google and the interactive site; exposed the backing
   toggle in the popup.
+- Additional media-overlay fix: classed transparent click-capture buttons no
+  longer receive an opaque generic button surface, while classless native
+  buttons remain visibly themed.
 
 ## Repository state
 
 - Local git repository initialized on branch `main`.
 - No GitHub remote has been created or configured.
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `94c05c6adfec8893090ca50776cd112f958bdbf5e2d8e4232c3efe698f7733b5`.
+  SHA-256 `a7fb829152fd3e7f55c5c66fc55235de2661af62c4fa77067d660879d3608843`.
   The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps

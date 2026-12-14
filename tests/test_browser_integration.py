@@ -186,6 +186,20 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertEqual(styles["rootBgVariable"], "#000000")
         self.assertIn("dark", styles["colorScheme"])
 
+    def test_classed_media_overlay_buttons_do_not_become_opaque(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        result = self.driver.execute_script(
+            """
+            return {
+              overlay: getComputedStyle(document.getElementById('media-overlay-button')).backgroundColor,
+              native: getComputedStyle(document.getElementById('test-button')).backgroundColor,
+            };
+            """
+        )
+        self.assertIn(result["overlay"], {"transparent", "rgba(0, 0, 0, 0)"})
+        self.assertEqual(result["native"], "rgb(20, 20, 20)")
+
     def test_images_and_css_background_images_are_not_blanked_or_rewritten(self):
         self.open_fixture()
         self.wait_for_activation()
