@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Palette Themes browser fixture</title>
+  <style>
+    body {
+      background: #ffffff;
+      color: #111111;
+      font-family: sans-serif;
+    }
+    #forceful {
+      background-color: #ffffff !important;
+      color: #111111 !important;
+      border: 1px solid #dddddd !important;
+      padding: 8px;
+    }
+    #css-image {
+      width: 24px;
+      height: 24px;
+      background-image: url("assets/pixel.png");
+      background-repeat: no-repeat;
+      background-size: 24px 24px;
+      border: 1px solid #dddddd;
+    }
+    .white-card {
+      background: #ffffff;
+      color: #111111;
+      padding: 8px;
+    }
+    .fixture-icon {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      background-color: #000000;
+      mask-image: radial-gradient(circle at center, #000000 68%, transparent 70%);
+    }
+    .fixture-icon-pseudo::before {
+      content: "";
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      background-color: #000000;
+      mask-image: radial-gradient(circle at center, #000000 68%, transparent 70%);
+    }
+  </style>
+</head>
+<body>
+  <h1>Palette Themes fixture</h1>
+  <p id="plain-text">Plain fixture text.</p>
+  <p><a id="test-link" href="#fixture-link">Fixture link</a></p>
+  <div id="forceful">Author-important white surface</div>
+  <div class="white-card">Ordinary white card</div>
+  <img id="test-image" src="assets/pixel.png" width="24" height="24" alt="colored test pixels">
+  <img id="transparent-image" src="assets/transparent.png" width="24" height="24" alt="transparent contrast test pixels">
+  <svg id="test-svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="SVG contrast fixture">
+    <rect x="2" y="2" width="9" height="9" fill="#000000"></rect>
+    <circle cx="17" cy="17" r="5" fill="#ffffff"></circle>
+  </svg>
+  <div id="css-image" role="img" aria-label="CSS background test pixels"></div>
+  <span id="mask-icon" class="fixture-icon" role="img" aria-label="CSS mask icon fixture"></span>
+  <span id="pseudo-mask-icon" class="fixture-icon-pseudo" role="img" aria-label="pseudo-element mask icon fixture"></span>
+  <form>
+    <input id="test-input" value="input text">
+    <button id="test-button" type="button">Fixture button</button>
+  </form>
+  <table>
+    <thead><tr><th>Header</th></tr></thead>
+    <tbody><tr><td>Cell</td></tr></tbody>
+  </table>
+  <iframe id="test-frame" src="frame.html" title="fixture frame"></iframe>
+</body>
+</html>

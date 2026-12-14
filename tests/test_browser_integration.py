@@ -1,0 +1,634 @@
+"""Firefox integration tests for real cascade, storage, iframe, and media behavior."""
+
+from __future__ import annotations
+
+import functools
+import http.server
+import io
+import json
+import subprocess
+import threading
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - optional until dev requirements are installed
+    Image = None
+
+try:
+    from selenium import webdriver
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.firefox.options import Options
+    from selenium.webdriver.firefox.service import Service
+    from selenium.webdriver.support.ui import WebDriverWait
+except ImportError:  # pragma: no cover - exercised by contributors without dev deps
+    webdriver = None
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE_ROOT = ROOT / "tests" / "browser-fixture"
+GECKO_ID = "{6e4be4a5-98dd-476f-8b94-df64b8e4c681}"
+
+
+class QuietFixtureHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, _format, *_args):
+        pass
+
+
+@unittest.skipIf(webdriver is None, "selenium is not installed")
+class FirefoxIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run(
+            ["python3", "tools/build_xpi.py"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        cls.xpi = next((ROOT / "dist").glob("palette-themes-*.xpi")).resolve()
+
+        handler = functools.partial(QuietFixtureHandler, directory=str(FIXTURE_ROOT))
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        cls.port = cls.server.server_address[1]
+        cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.server_thread.start()
+
+        cls.internal_uuid = str(uuid.uuid4())
+        options = Options()
+        options.add_argument("-headless")
+        options.set_preference(
+            "extensions.webextensions.uuids",
+            json.dumps({GECKO_ID: cls.internal_uuid}),
+        )
+        service = Service(service_args=["--allow-system-access"])
+        cls.driver = webdriver.Firefox(options=options, service=service)
+        extension = cls.driver.install_web_extension(str(cls.xpi), permanent=False)
+        cls.installed_extension_id = extension.id
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, "driver"):
+            cls.driver.quit()
+        if hasattr(cls, "server"):
+            cls.server.shutdown()
+            cls.server.server_close()
+            cls.server_thread.join(timeout=5)
+
+    def setUp(self):
+        self.reset_extension_storage()
+
+    def extension_url(self, path="src/options/options.html"):
+        return f"moz-extension://{self.internal_uuid}/{path}"
+
+    def fixture_url(self, path="index.html"):
+        return f"http://127.0.0.1:{self.port}/{path}"
+
+    def open_extension_page(self, path="src/options/options.html"):
+        self.driver.get(self.extension_url(path))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+
+    def run_extension_async(self, javascript):
+        self.open_extension_page()
+        return self.driver.execute_async_script(
+            """
+            const done = arguments[arguments.length - 1];
+            (async () => {
+              try {
+                const result = await (async () => {
+                  %s
+                })();
+                done({ ok: true, result: result === undefined ? null : result });
+              } catch (error) {
+                done({ ok: false, error: String(error && error.message ? error.message : error) });
+              }
+            })();
+            """
+            % javascript
+        )
+
+    def reset_extension_storage(self):
+        result = self.run_extension_async("return await browser.storage.local.clear();")
+        self.assert_extension_result(result)
+
+    def assert_extension_result(self, result):
+        self.assertIsInstance(result, dict)
+        self.assertTrue(result.get("ok"), result.get("error"))
+
+    def set_extension_storage(self, values):
+        payload = json.dumps(values)
+        result = self.run_extension_async(
+            f"return await browser.storage.local.set({payload});"
+        )
+        self.assert_extension_result(result)
+
+    def open_fixture(self):
+        self.driver.get(self.fixture_url())
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+
+    def wait_for_activation(self, timeout=8):
+        WebDriverWait(self.driver, timeout).until(
+            lambda driver: driver.execute_script(
+                "return document.documentElement.hasAttribute('data-palette-themes-active')"
+            )
+        )
+
+    def wait_for_mask_icon_fix(self, timeout=8):
+        WebDriverWait(self.driver, timeout).until(
+            lambda driver: driver.execute_script(
+                """
+                return document.getElementById('mask-icon').classList.contains('palette-themes-mask-icon')
+                  && document.getElementById('pseudo-mask-icon').classList.contains('palette-themes-mask-icon-before');
+                """
+            )
+        )
+
+    def test_default_theme_applies_and_user_origin_wins_author_important(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        styles = self.driver.execute_script(
+            """
+            const computed = (selector) => getComputedStyle(document.querySelector(selector));
+            return {
+              active: document.documentElement.hasAttribute('data-palette-themes-active'),
+              bodyBg: computed('body').backgroundColor,
+              bodyColor: computed('body').color,
+              plainColor: computed('#plain-text').color,
+              forcefulBg: computed('#forceful').backgroundColor,
+              forcefulColor: computed('#forceful').color,
+              linkColor: computed('#test-link').color,
+              inputBg: computed('#test-input').backgroundColor,
+              inputColor: computed('#test-input').color,
+              buttonBg: computed('#test-button').backgroundColor,
+              buttonColor: computed('#test-button').color,
+              rootBgVariable: document.documentElement.style.getPropertyValue('--pt-bg'),
+              colorScheme: getComputedStyle(document.documentElement).colorScheme,
+            };
+            """
+        )
+        self.assertTrue(styles["active"])
+        self.assertEqual(styles["bodyBg"], "rgb(0, 0, 0)")
+        self.assertEqual(styles["bodyColor"], "rgb(255, 255, 255)")
+        self.assertEqual(styles["plainColor"], "rgb(255, 255, 255)")
+        self.assertNotEqual(styles["forcefulBg"], "rgb(255, 255, 255)")
+        self.assertEqual(styles["forcefulColor"], "rgb(255, 255, 255)")
+        self.assertEqual(styles["linkColor"], "rgb(142, 195, 245)")
+        self.assertEqual(styles["inputBg"], "rgb(13, 13, 13)")
+        self.assertEqual(styles["inputColor"], "rgb(255, 255, 255)")
+        self.assertEqual(styles["buttonBg"], "rgb(20, 20, 20)")
+        self.assertEqual(styles["buttonColor"], "rgb(255, 255, 255)")
+        self.assertEqual(styles["rootBgVariable"], "#000000")
+        self.assertIn("dark", styles["colorScheme"])
+
+    def test_images_and_css_background_images_are_not_blanked_or_rewritten(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        result = self.driver.execute_script(
+            """
+            const img = document.getElementById('test-image');
+            const cssImage = document.getElementById('css-image');
+            const imgStyle = getComputedStyle(img);
+            const bgStyle = getComputedStyle(cssImage);
+            return {
+              complete: img.complete,
+              naturalWidth: img.naturalWidth,
+              naturalHeight: img.naturalHeight,
+              renderedWidth: img.getBoundingClientRect().width,
+              renderedHeight: img.getBoundingClientRect().height,
+              filter: imgStyle.filter,
+              opacity: imgStyle.opacity,
+              display: imgStyle.display,
+              visibility: imgStyle.visibility,
+              mixBlendMode: imgStyle.mixBlendMode,
+              clipPath: imgStyle.clipPath,
+              backgroundImage: bgStyle.backgroundImage,
+              backgroundColor: bgStyle.backgroundColor,
+            };
+            """
+        )
+        self.assertTrue(result["complete"])
+        self.assertEqual((result["naturalWidth"], result["naturalHeight"]), (2, 2))
+        self.assertGreaterEqual(result["renderedWidth"], 20)
+        self.assertGreaterEqual(result["renderedHeight"], 20)
+        self.assertIn(result["filter"], {"", "none"})
+        self.assertEqual(result["opacity"], "1")
+        self.assertNotEqual(result["display"], "none")
+        self.assertEqual(result["visibility"], "visible")
+        self.assertIn(result["mixBlendMode"], {"", "normal"})
+        self.assertIn(result["clipPath"], {"", "none"})
+        self.assertIn("pixel.png", result["backgroundImage"])
+        self.assertNotEqual(result["backgroundImage"], "none")
+
+    def assert_rendered_palette_pixels(self, png_bytes):
+        image = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+        width, height = image.size
+
+        def pixel(fx, fy):
+            x = min(width - 1, max(0, round(width * fx)))
+            y = min(height - 1, max(0, round(height * fy)))
+            return image.getpixel((x, y))
+
+        top_left = pixel(0.25, 0.25)
+        top_right = pixel(0.75, 0.25)
+        bottom_left = pixel(0.25, 0.75)
+        bottom_right = pixel(0.75, 0.75)
+
+        self.assertGreater(top_left[0], 180, f"red quadrant was {top_left}")
+        self.assertLess(top_left[1], 110, f"red quadrant was {top_left}")
+        self.assertLess(top_left[2], 110, f"red quadrant was {top_left}")
+
+        self.assertLess(top_right[0], 110, f"green quadrant was {top_right}")
+        self.assertGreater(top_right[1], 180, f"green quadrant was {top_right}")
+        self.assertLess(top_right[2], 110, f"green quadrant was {top_right}")
+
+        self.assertLess(bottom_left[0], 110, f"blue quadrant was {bottom_left}")
+        self.assertLess(bottom_left[1], 110, f"blue quadrant was {bottom_left}")
+        self.assertGreater(bottom_left[2], 180, f"blue quadrant was {bottom_left}")
+
+        self.assertGreater(bottom_right[0], 180, f"yellow quadrant was {bottom_right}")
+        self.assertGreater(bottom_right[1], 180, f"yellow quadrant was {bottom_right}")
+        self.assertLess(bottom_right[2], 120, f"yellow quadrant was {bottom_right}")
+
+    @unittest.skipIf(Image is None, "pillow is not installed")
+    def test_rendered_image_pixels_remain_unaltered(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        image_element = self.driver.find_element(By.ID, "test-image")
+        css_image_element = self.driver.find_element(By.ID, "css-image")
+        self.assert_rendered_palette_pixels(image_element.screenshot_as_png)
+        self.assert_rendered_palette_pixels(css_image_element.screenshot_as_png)
+
+    @unittest.skipIf(Image is None, "pillow is not installed")
+    def test_transparent_images_receive_neutral_backing_without_recolouring(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        transparent = self.driver.find_element(By.ID, "transparent-image")
+        computed = self.driver.execute_script(
+            """
+            return {
+              image: getComputedStyle(document.getElementById('transparent-image')).backgroundColor,
+              svg: getComputedStyle(document.getElementById('test-svg')).backgroundColor,
+            };
+            """
+        )
+        self.assertEqual(computed["image"], "rgb(128, 128, 128)")
+        self.assertEqual(computed["svg"], "rgb(128, 128, 128)")
+
+        image = Image.open(io.BytesIO(transparent.screenshot_as_png)).convert("RGB")
+        width, height = image.size
+
+        def pixel(fx, fy):
+            return image.getpixel((min(width - 1, round(width * fx)), min(height - 1, round(height * fy))))
+
+        backing = pixel(0.25, 0.25)
+        black_artwork = pixel(0.75, 0.25)
+        white_artwork = pixel(0.25, 0.75)
+        self.assertTrue(all(95 <= channel <= 165 for channel in backing), f"backing was {backing}")
+        self.assertTrue(max(black_artwork) < 80, f"black artwork was {black_artwork}")
+        self.assertTrue(min(white_artwork) > 180, f"white artwork was {white_artwork}")
+
+    def test_transparent_image_backing_can_be_disabled(self):
+        self.set_extension_storage({"mediaBackdrop": False})
+        self.open_fixture()
+        self.wait_for_activation()
+        result = self.driver.execute_script(
+            """
+            return {
+              active: document.documentElement.hasAttribute('data-palette-themes-media-backdrop'),
+              backing: getComputedStyle(document.getElementById('transparent-image')).backgroundColor,
+            };
+            """
+        )
+        self.assertFalse(result["active"])
+        self.assertIn(result["backing"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_masked_icons_receive_palette_ink_without_recolouring_images(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        self.wait_for_mask_icon_fix()
+        result = self.driver.execute_script(
+            """
+            const own = document.getElementById('mask-icon');
+            const pseudo = document.getElementById('pseudo-mask-icon');
+            const image = document.getElementById('test-image');
+            return {
+              ownClass: own.classList.contains('palette-themes-mask-icon'),
+              pseudoClass: pseudo.classList.contains('palette-themes-mask-icon-before'),
+              ownBackground: getComputedStyle(own).backgroundColor,
+              pseudoBackground: getComputedStyle(pseudo, '::before').backgroundColor,
+              ownMask: getComputedStyle(own).maskImage,
+              pseudoMask: getComputedStyle(pseudo, '::before').maskImage,
+              imageFilter: getComputedStyle(image).filter,
+            };
+            """
+        )
+        self.assertTrue(result["ownClass"])
+        self.assertTrue(result["pseudoClass"])
+        self.assertEqual(result["ownBackground"], "rgb(255, 255, 255)")
+        self.assertEqual(result["pseudoBackground"], "rgb(255, 255, 255)")
+        self.assertNotIn(result["ownMask"], {"", "none"})
+        self.assertNotIn(result["pseudoMask"], {"", "none"})
+        self.assertIn(result["imageFilter"], {"", "none"})
+
+    def test_dynamically_inserted_masked_icons_are_fixed(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        self.wait_for_mask_icon_fix()
+        self.driver.execute_script(
+            """
+            const added = document.createElement('span');
+            added.id = 'dynamic-mask-icon';
+            added.className = 'fixture-icon';
+            document.body.append(added);
+            """
+        )
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('dynamic-mask-icon').classList.contains('palette-themes-mask-icon')"
+            )
+        )
+        self.assertEqual(
+            self.driver.execute_script(
+                "return getComputedStyle(document.getElementById('dynamic-mask-icon')).backgroundColor"
+            ),
+            "rgb(255, 255, 255)",
+        )
+
+    def test_mask_icon_fix_can_be_disabled(self):
+        self.set_extension_storage({"maskIconFix": False})
+        self.open_fixture()
+        self.wait_for_activation()
+        time.sleep(0.4)
+        result = self.driver.execute_script(
+            """
+            const own = document.getElementById('mask-icon');
+            const pseudo = document.getElementById('pseudo-mask-icon');
+            return {
+              ownClass: own.classList.contains('palette-themes-mask-icon'),
+              pseudoClass: pseudo.classList.contains('palette-themes-mask-icon-before'),
+              ownBackground: getComputedStyle(own).backgroundColor,
+              pseudoBackground: getComputedStyle(pseudo, '::before').backgroundColor,
+            };
+            """
+        )
+        self.assertFalse(result["ownClass"])
+        self.assertFalse(result["pseudoClass"])
+        self.assertIn(result["ownBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
+        self.assertIn(result["pseudoBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_global_disable_leaves_page_unthemed(self):
+        self.set_extension_storage({"enabled": False})
+        self.open_fixture()
+        time.sleep(0.8)
+        result = self.driver.execute_script(
+            """
+            return {
+              active: document.documentElement.hasAttribute('data-palette-themes-active'),
+              bodyBg: getComputedStyle(document.body).backgroundColor,
+              bodyColor: getComputedStyle(document.body).color,
+            };
+            """
+        )
+        self.assertFalse(result["active"])
+        self.assertEqual(result["bodyBg"], "rgb(255, 255, 255)")
+        self.assertEqual(result["bodyColor"], "rgb(17, 17, 17)")
+
+    def test_excluded_host_leaves_page_unthemed(self):
+        self.set_extension_storage({"excludedHosts": ["127.0.0.1"]})
+        self.open_fixture()
+        time.sleep(0.8)
+        result = self.driver.execute_script(
+            """
+            return {
+              active: document.documentElement.hasAttribute('data-palette-themes-active'),
+              bodyBg: getComputedStyle(document.body).backgroundColor,
+              bodyColor: getComputedStyle(document.body).color,
+            };
+            """
+        )
+        self.assertFalse(result["active"])
+        self.assertEqual(result["bodyBg"], "rgb(255, 255, 255)")
+        self.assertEqual(result["bodyColor"], "rgb(17, 17, 17)")
+
+    def test_custom_theme_normalizes_three_digit_hex_and_applies(self):
+        result = self.run_extension_async(
+            """
+            const base = PaletteThemes.BUILTIN_THEMES['true-black'].colors;
+            const colors = { ...base, bg: '#abc', fg: '#123' };
+            const id = 'custom:browser-test-theme';
+            const customThemes = {};
+            customThemes[id] = { id, name: 'Browser Test Theme', builtin: false, colors };
+            await browser.storage.local.set({ customThemes, selectedThemeId: id });
+            return true;
+            """
+        )
+        self.assert_extension_result(result)
+        self.open_fixture()
+        self.wait_for_activation()
+        styles = self.driver.execute_script(
+            """
+            return {
+              bgVariable: document.documentElement.style.getPropertyValue('--pt-bg'),
+              fgVariable: document.documentElement.style.getPropertyValue('--pt-fg'),
+              bodyBg: getComputedStyle(document.body).backgroundColor,
+              bodyColor: getComputedStyle(document.body).color,
+            };
+            """
+        )
+        self.assertEqual(styles["bgVariable"], "#aabbcc")
+        self.assertEqual(styles["fgVariable"], "#112233")
+        self.assertEqual(styles["bodyBg"], "rgb(170, 187, 204)")
+        self.assertEqual(styles["bodyColor"], "rgb(17, 34, 51)")
+
+    def test_options_editor_saves_custom_theme_and_popup_lists_it(self):
+        self.open_extension_page("src/options/options.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: len(driver.find_elements(By.CSS_SELECTOR, ".color-row")) == 15
+        )
+
+        name_input = self.driver.find_element(By.ID, "themeName")
+        name_input.clear()
+        name_input.send_keys("Selenium Workflow Theme")
+
+        self.driver.execute_script(
+            """
+            const picker = document.getElementById('color-bg');
+            picker.value = '#010203';
+            picker.dispatchEvent(new Event('input', { bubbles: true }));
+
+            const fgHex = document.getElementById('hex-fg');
+            fgHex.value = '#abc';
+            fgHex.dispatchEvent(new Event('input', { bubbles: true }));
+            fgHex.dispatchEvent(new Event('change', { bubbles: true }));
+            """
+        )
+        self.assertEqual(
+            self.driver.find_element(By.ID, "hex-bg").get_attribute("value"),
+            "#010203",
+        )
+        self.assertEqual(
+            self.driver.find_element(By.ID, "hex-fg").get_attribute("value"),
+            "#aabbcc",
+        )
+
+        self.driver.find_element(By.ID, "saveAsNew").click()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: "Saved" in driver.find_element(By.ID, "editorStatus").text
+        )
+
+        stored = self.run_extension_async(
+            "return await browser.storage.local.get(['customThemes', 'selectedThemeId']);"
+        )
+        self.assert_extension_result(stored)
+        payload = stored["result"]
+        theme_id = payload["selectedThemeId"]
+        self.assertTrue(theme_id.startswith("custom:"))
+        theme = payload["customThemes"][theme_id]
+        self.assertEqual(theme["name"], "Selenium Workflow Theme")
+        self.assertEqual(theme["colors"]["bg"], "#010203")
+        self.assertEqual(theme["colors"]["fg"], "#aabbcc")
+
+        self.open_extension_page("src/popup/popup.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: "Selenium Workflow Theme" in driver.find_element(By.ID, "themeSelect").text
+        )
+        self.assertEqual(
+            self.driver.find_element(By.ID, "themeSelect").get_attribute("value"),
+            theme_id,
+        )
+
+    def test_builtin_palettes_keep_core_text_combinations_readable(self):
+        result = self.run_extension_async(
+            """
+            return Object.fromEntries(Object.entries(PaletteThemes.BUILTIN_THEMES).map(([key, theme]) => [
+              key,
+              PaletteThemes.paletteCompletenessReport(theme).ratios,
+            ]));
+            """
+        )
+        self.assert_extension_result(result)
+        self.assertEqual(len(result["result"]), 6)
+        for theme_key, ratios in result["result"].items():
+            for ratio_name, ratio in ratios.items():
+                self.assertGreaterEqual(
+                    ratio,
+                    4.5,
+                    f"{theme_key}:{ratio_name} was {ratio:.2f}:1",
+                )
+
+    def test_host_matching_parent_domain_semantics(self):
+        result = self.run_extension_async(
+            """
+            return {
+              exact: PaletteThemes.hostMatches('example.com', 'example.com'),
+              child: PaletteThemes.hostMatches('www.example.com', 'example.com'),
+              sibling: PaletteThemes.hostMatches('other.example.com', 'mail.example.com'),
+              unrelated: PaletteThemes.hostMatches('example.org', 'example.com'),
+              invalid: PaletteThemes.hostMatches('not a host', 'example.com'),
+              pastedUrl: PaletteThemes.normalizeHost('https://www.example.com:8443/path?q=1'),
+              trailingDot: PaletteThemes.normalizeHost('example.com.'),
+            };
+            """
+        )
+        self.assert_extension_result(result)
+        self.assertEqual(
+            result["result"],
+            {
+                "exact": True,
+                "child": True,
+                "sibling": False,
+                "unrelated": False,
+                "invalid": False,
+                "pastedUrl": "www.example.com",
+                "trailingDot": "example.com",
+            },
+        )
+
+    def test_storage_changes_apply_live_without_reload(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        self.assertEqual(
+            self.driver.execute_script("return getComputedStyle(document.body).backgroundColor"),
+            "rgb(0, 0, 0)",
+        )
+
+        original_window = self.driver.current_window_handle
+        self.driver.switch_to.new_window("tab")
+        try:
+            self.set_extension_storage({
+                "selectedThemeId": "builtin:sepia",
+                "mediaBackdrop": False,
+            })
+        finally:
+            self.driver.close()
+            self.driver.switch_to.window(original_window)
+
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.documentElement.style.getPropertyValue('--pt-bg') === '#f4ecd8'"
+            )
+        )
+        result = self.driver.execute_script(
+            """
+            return {
+              bodyBg: getComputedStyle(document.body).backgroundColor,
+              bodyColor: getComputedStyle(document.body).color,
+              backdrop: document.documentElement.hasAttribute('data-palette-themes-media-backdrop'),
+            };
+            """
+        )
+        self.assertEqual(result["bodyBg"], "rgb(244, 236, 216)")
+        self.assertEqual(result["bodyColor"], "rgb(58, 46, 26)")
+        self.assertFalse(result["backdrop"])
+
+    def test_iframes_are_themed_independently(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        frame = self.driver.find_element(By.ID, "test-frame")
+        self.driver.switch_to.frame(frame)
+        try:
+            WebDriverWait(self.driver, 8).until(
+                lambda driver: driver.execute_script(
+                    "return document.documentElement.hasAttribute('data-palette-themes-active')"
+                )
+            )
+            result = self.driver.execute_script(
+                """
+                return {
+                  bodyBg: getComputedStyle(document.body).backgroundColor,
+                  bodyColor: getComputedStyle(document.body).color,
+                };
+                """
+            )
+            self.assertEqual(result["bodyBg"], "rgb(0, 0, 0)")
+            self.assertEqual(result["bodyColor"], "rgb(255, 255, 255)")
+        finally:
+            self.driver.switch_to.default_content()
+
+    def test_options_and_popup_pages_render_without_build_steps(self):
+        self.open_extension_page("src/options/options.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: len(driver.find_elements(By.CSS_SELECTOR, ".color-row")) == 15
+        )
+        self.assertEqual(len(self.driver.find_elements(By.CSS_SELECTOR, "input[type='color']")), 15)
+        self.assertEqual(len(self.driver.find_elements(By.CSS_SELECTOR, ".color-row input[type='text']")), 15)
+        self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
+        self.assertTrue(self.driver.find_element(By.ID, "maskIconFixToggle").is_selected())
+        self.assertIn("True Black", self.driver.find_element(By.ID, "activeThemeSelect").text)
+
+        self.open_extension_page("src/popup/popup.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: len(driver.find_elements(By.CSS_SELECTOR, "#themeSelect option")) >= 6
+        )
+        self.assertTrue(self.driver.find_element(By.ID, "enabledToggle").is_selected())
+        self.assertIn("True Black", self.driver.find_element(By.ID, "themeSelect").text)
+
+
+if __name__ == "__main__":
+    unittest.main()

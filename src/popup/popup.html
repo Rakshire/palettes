@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palette Themes</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup-shell">
+    <header class="popup-header">
+      <img class="popup-icon" src="../../icons/icon.svg" alt="" width="28" height="28">
+      <div>
+        <h1>Palette Themes</h1>
+        <p>Lightweight local theming</p>
+      </div>
+    </header>
+
+    <label class="toggle-row" for="enabledToggle">
+      <span>
+        <strong>Enable themes</strong>
+        <small>Apply the selected palette to websites</small>
+      </span>
+      <input id="enabledToggle" type="checkbox">
+    </label>
+
+    <label class="field-row" for="themeSelect">
+      <span>Theme</span>
+      <select id="themeSelect"></select>
+    </label>
+
+    <section class="site-card" aria-labelledby="siteHeading">
+      <h2 id="siteHeading">Current site</h2>
+      <p id="currentHost" class="host-name">Unavailable</p>
+      <button id="siteToggle" type="button">Disable on this site</button>
+      <p id="siteNote" class="note"></p>
+    </section>
+
+    <button id="openOptions" class="secondary-action" type="button">Theme editor and settings</button>
+    <p id="popupStatus" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="../shared/themes.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

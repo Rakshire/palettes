@@ -1,0 +1,225 @@
+/* Palette Themes declarative content stylesheet.
+ *
+ * The visual rules are scoped behind data-palette-themes-active so the tiny
+ * content script can disable them without needing a background worker. Custom
+ * themes only replace the custom-property values on the root element.
+ *
+ * Media safety invariant: this file must not invert, filter, dim, hide, or
+ * blanket-remove images/background images. The broad reset below deliberately
+ * uses background-color, not the background shorthand and not background-image.
+ */
+
+:root {
+  --pt-color-scheme: dark;
+  --pt-bg: #000000;
+  --pt-bg-alt: #0a0a0a;
+  --pt-bg-panel: #0d0d0d;
+  --pt-bg-button: #141414;
+  --pt-bg-button-hover: #1e1e1e;
+  --pt-bg-selected: #1a4a8a;
+  --pt-fg: #ffffff;
+  --pt-fg-dim: #c8c8c8;
+  --pt-fg-disabled: #8a8a8a;
+  --pt-border: #2e2e2e;
+  --pt-border-focus: #5a90d0;
+  --pt-scrollbar: #2e2e2e;
+  --pt-scrollbar-hover: #3a3a3a;
+  --pt-progress: #2a6aba;
+  --pt-link: #8ec3f5;
+  --pt-visited-link: #c8c8c8;
+  --pt-text-on-button: #ffffff;
+  --pt-text-on-hover: #ffffff;
+  --pt-text-on-accent: #000000;
+  --pt-text-on-selected: #ffffff;
+  --pt-shadow: #000000;
+  --pt-row-hover: #1e1e1e;
+  --pt-input-focus-bg: #0a0a0a;
+  --pt-error: #ff7575;
+  --pt-error-text: #ffada8;
+  --pt-warning: #ffd875;
+  --pt-warning-text: #ffe6a8;
+  --pt-success: #a8ffad;
+  --pt-notice: #5a90d0;
+}
+
+html[data-palette-themes-active="true"] {
+  color-scheme: var(--pt-color-scheme) !important;
+  background-color: var(--pt-bg) !important;
+  color: var(--pt-fg) !important;
+  scrollbar-color: var(--pt-scrollbar) var(--pt-bg) !important;
+  accent-color: var(--pt-border-focus) !important;
+}
+
+html[data-palette-themes-active="true"] body {
+  background-color: var(--pt-bg) !important;
+  color: var(--pt-fg) !important;
+}
+
+/* Neutralize page-authored solid surfaces. This is intentionally not a
+ * background-image reset: background images may be content and are preserved. */
+html[data-palette-themes-active="true"] body *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {
+  color: var(--pt-fg) !important;
+  background-color: transparent !important;
+  border-color: var(--pt-border) !important;
+  text-shadow: none !important;
+}
+
+html[data-palette-themes-active="true"] body *::before,
+html[data-palette-themes-active="true"] body *::after {
+  color: var(--pt-fg) !important;
+  background-color: transparent !important;
+  border-color: var(--pt-border) !important;
+  text-shadow: none !important;
+}
+
+/* Transparent raster images and inline SVG remain fully visible when a page
+ * designed them for a light backing. Mid-grey keeps both dark and light
+ * artwork legible without recolouring the artwork itself; opaque images cover
+ * the backing completely. */
+html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] body :is(img, input[type="image"], svg) {
+  background-color: #808080 !important;
+}
+
+/* CSS masks use background-color as their visible ink. The content script adds
+ * these classes only after detecting an actual mask on a likely icon element,
+ * so normal text/icon containers do not receive solid foreground boxes. */
+html[data-palette-themes-active="true"] body .palette-themes-mask-icon {
+  background-color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body .palette-themes-mask-icon-before::before,
+html[data-palette-themes-active="true"] body .palette-themes-mask-icon-after::after {
+  background-color: var(--pt-fg) !important;
+}
+
+/* Semantic content surfaces receive the palette panel colour. Divs are left
+ * transparent because most sites use them for unrelated layout structure. */
+html[data-palette-themes-active="true"] body :is(article, dialog, form, fieldset, blockquote, pre, table),
+html[data-palette-themes-active="true"] body :is([role="article"], [role="dialog"], [role="form"], [role="note"]) {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body a,
+html[data-palette-themes-active="true"] body a:link,
+html[data-palette-themes-active="true"] body a *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {
+  color: var(--pt-link) !important;
+}
+
+html[data-palette-themes-active="true"] body a:visited,
+html[data-palette-themes-active="true"] body a:visited *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {
+  color: var(--pt-visited-link) !important;
+}
+
+html[data-palette-themes-active="true"] body a:hover,
+html[data-palette-themes-active="true"] body a:focus-visible,
+html[data-palette-themes-active="true"] body a:hover *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)),
+html[data-palette-themes-active="true"] body a:focus-visible *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {
+  color: var(--pt-border-focus) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(input:not(:where([type="hidden"], [type="image"])), textarea, select) {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+  border-color: var(--pt-border) !important;
+  caret-color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(input:not(:where([type="hidden"], [type="image"])), textarea, select):focus {
+  background-color: var(--pt-input-focus-bg) !important;
+  border-color: var(--pt-border-focus) !important;
+  color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(input:not(:where([type="hidden"], [type="image"])), textarea, select):disabled {
+  background-color: var(--pt-bg-alt) !important;
+  color: var(--pt-fg-disabled) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]) {
+  background-color: var(--pt-bg-button) !important;
+  color: var(--pt-text-on-button) !important;
+  border-color: var(--pt-border) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]):hover {
+  background-color: var(--pt-bg-button-hover) !important;
+  color: var(--pt-text-on-hover) !important;
+  border-color: var(--pt-border-focus) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]):active {
+  background-color: var(--pt-bg-selected) !important;
+  color: var(--pt-text-on-selected) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(a, button, input, textarea, select, summary, [tabindex]):focus {
+  outline-color: var(--pt-border-focus) !important;
+}
+
+html[data-palette-themes-active="true"] body table {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(thead, tfoot, th) {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+  border-color: var(--pt-border) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(td, tr) {
+  border-color: var(--pt-border) !important;
+}
+
+html[data-palette-themes-active="true"] body tbody tr:nth-of-type(even) {
+  background-color: var(--pt-bg-alt) !important;
+}
+
+html[data-palette-themes-active="true"] body tbody tr:hover,
+html[data-palette-themes-active="true"] body tr:hover {
+  background-color: var(--pt-row-hover) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(pre, code, kbd, samp) {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+}
+
+html[data-palette-themes-active="true"] body pre :is(code, kbd, samp) {
+  background-color: transparent !important;
+}
+
+html[data-palette-themes-active="true"] body :is(blockquote, q, cite) {
+  color: var(--pt-fg) !important;
+  border-color: var(--pt-border) !important;
+}
+
+html[data-palette-themes-active="true"] body hr {
+  border-color: var(--pt-border) !important;
+  background-color: var(--pt-border) !important;
+}
+
+html[data-palette-themes-active="true"] body mark {
+  background-color: var(--pt-bg-selected) !important;
+  color: var(--pt-text-on-selected) !important;
+}
+
+html[data-palette-themes-active="true"] body ::placeholder {
+  color: var(--pt-fg-dim) !important;
+  opacity: 1 !important;
+}
+
+html[data-palette-themes-active="true"] body ::selection {
+  background-color: var(--pt-bg-selected) !important;
+  color: var(--pt-text-on-selected) !important;
+  text-shadow: none !important;
+}
+
+html[data-palette-themes-active="true"] body :is([aria-invalid="true"], .invalid, .error) {
+  border-color: var(--pt-error) !important;
+}
+
+html[data-palette-themes-active="true"] body :is(progress, meter) {
+  accent-color: var(--pt-progress) !important;
+}

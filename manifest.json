@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Palette Themes",
+  "version": "0.1.0",
+  "description": "Lightweight local colour themes for websites, with custom hex palettes and image-safe styling.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "icons": {
+    "16": "icons/icon.svg",
+    "32": "icons/icon.svg",
+    "48": "icons/icon.svg",
+    "64": "icons/icon.svg",
+    "128": "icons/icon.svg"
+  },
+  "action": {
+    "default_title": "Palette Themes",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon.svg",
+      "32": "icons/icon.svg",
+      "48": "icons/icon.svg",
+      "64": "icons/icon.svg",
+      "128": "icons/icon.svg"
+    }
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "css": [
+        "src/content/content.css"
+      ],
+      "css_origin": "user",
+      "js": [
+        "src/shared/themes.js",
+        "src/content/content.js"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{6e4be4a5-98dd-476f-8b94-df64b8e4c681}",
+      "strict_min_version": "144.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

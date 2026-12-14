@@ -1,0 +1,117 @@
+# Palette Themes — findings log
+
+Technical discoveries and validation notes. Add new entries with dates.
+
+## 2026-12-13 — source palette extraction
+
+The source-skin exports in the source skin files are generated,
+colour-only CSS files. Their palettes correspond to an earlier skins project
+built-in themes:
+
+- True Black: `#000000` background, `#ffffff` foreground, `#8ec3f5` links
+- Light: `#fafafa` background, `#1a1a1a` foreground, `#1a5aaa` links
+- Terminal Green: `#000000` background, `#33ff66` foreground, `#66ff99` links
+- Midnight Blue: `#0a1020` background, `#e8eeff` foreground, `#8ab8f5` links
+- Sepia Paper: `#f4ecd8` background, `#3a2e1a` foreground, `#7a5a20` links
+- Gilded: `#050403` background, `#e8c558` foreground, `#f0d578` links
+
+The full 15-field palettes were copied from the same palette definitions used
+to generate those skins. The site-specific selectors are not reused because this
+extension targets arbitrary websites rather than one site's DOM.
+
+## 2026-12-13 — prior embedded-browser theming lesson
+
+an earlier skins project's earlier forced-webpage CSS used a deliberately brutal
+reset including `background-image: none !important`. That approach is not
+carried over. It can erase content-bearing CSS images and is directly at odds
+with the image-safety requirement for this extension.
+
+The useful parts carried over are narrower:
+
+- normalize and validate hex colours;
+- derive text-on-accent/button colours using WCAG contrast;
+- set `color-scheme` so native controls and scrollbars match the palette;
+- treat forced theming as user-controlled, never invisible or automatic beyond
+  the user's explicit extension settings.
+
+## 2026-12-13 — Firefox APIs
+
+Firefox 144 added support for specifying the cascade origin of CSS declared in
+manifest content scripts. The project uses:
+
+- `run_at: "document_start"` for early application;
+- `all_frames: true` so matching iframes are themed independently;
+- `css_origin: "user"` so important theme rules have stronger cascade priority
+  on current Firefox;
+- no background script.
+
+Firefox is installed in the development environment (`Mozilla Firefox 160.0`).
+Node.js/npm are not installed, so tests should not require Node. Python's
+standard library can run static checks; Selenium is the planned optional browser
+automation layer because it can install temporary Firefox extensions and inspect
+real computed styles.
+
+## 2026-12-13 — architectural constraint discovered
+
+A declarative content CSS file cannot be dynamically removed merely because a
+content script chooses not to run. Therefore the stylesheet scopes all visual
+rules behind `html[data-palette-themes-active="true"]`. The content script adds
+or removes that attribute based on settings. CSS custom properties may exist on
+`:root` without visual effect until the activation attribute is present.
+
+## 2026-12-13 — Firefox automation findings
+
+Firefox 153+ blocks WebDriver navigation to `moz-extension://` pages unless
+geckodriver is started with system access. The browser tests therefore start
+geckodriver with `--allow-system-access`. Because extension internal UUIDs are
+normally random, the test profile pins `extensions.webextensions.uuids` to a
+per-test UUID and uses that UUID for deterministic extension-page URLs.
+
+This setup was verified on Mozilla Firefox 160.0. The options page can then be
+automated normally and has access to `browser.storage.local`.
+
+## 2026-12-13 — transparent artwork problem
+
+Simply “not touching images” is not enough for transparent dark artwork: when
+a white-designed page becomes black, black transparent PNG/SVG content can
+visually disappear even though its pixels are unchanged. A mid-grey backing is
+the least invasive deterministic mitigation found:
+
+- opaque images are unaffected because their pixels cover the backing;
+- black artwork remains visible against grey;
+- white artwork also remains visible against grey;
+- no inversion/filter/opacity changes are needed.
+
+Inline SVG icons can look more boxed-in with this backing, so the setting is
+user-toggleable. It defaults on because the user explicitly prioritized image
+legibility.
+
+## 2026-12-13 — real-site smoke test and CSS mask icons
+
+Headless Firefox smoke checks were run with the packaged extension on live
+Wikipedia and MDN pages. Broad theming applied, raster article images remained
+visible, and MDN rendered readably. `example.com` failed DNS resolution in the
+development network during the same pass; that appeared environmental rather
+than extension-related and was not treated as a compatibility result.
+
+Wikipedia exposed an important edge case: toolbar/menu icons were invisible.
+Investigation showed they were not ordinary `<img>` elements. They were `span`
+elements using CSS masks, where the mask supplies the shape and the element's
+`background-color` supplies the visible ink. The extension's transparent
+surface reset removed that ink, effectively blanking the icons. After the
+bounded mask-icon compatibility fix, 33 masked icons on the Wikipedia test
+page received palette foreground ink and were visible in the rendered page.
+A measurement pass found 76 icon-like candidates among 4,823 elements and an
+approximately 2 ms scan cost in that headless run.
+
+This is why the extension now has a narrowly scoped, user-disableable runtime
+mask scan despite the general prohibition on DOM walking. It does not inspect
+colours or image pixels; it only detects computed masks on likely icon
+elements/pseudo-elements.
+
+## 2026-12-13 — development dependency versions
+
+Selenium 4.55.0 was initially resolved but had been published only three days
+earlier. The project deliberately uses Selenium 4.54.0 instead because it had
+been available long enough to receive basic ecosystem scrutiny. Pillow 13.0.0
+is used only for screenshot-pixel assertions in development tests.
