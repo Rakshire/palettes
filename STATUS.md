@@ -38,18 +38,20 @@ Initial standalone implementation.
   compatibility fix. `example.com` DNS resolution failed environmentally during
   the pass and is not counted as a site result.
 
-## In progress
+## Repository state
 
-- Final verification and local repository initialization.
+- Local git repository initialized on branch `main`.
+- Initial implementation commit: `e9c4c4b` (`Initial standalone Palette Themes extension`).
+- No GitHub remote has been created or configured.
+- Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
+  SHA-256 `847f8e5472c700c226d6067a72b2cd694f92678f8c209be1a1d5eea77e83b5b5`.
+  The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps
 
-1. Run the complete verification suite after the documentation refresh.
-2. Initialize a local git repository and make the first local commit. Do not
-   create or push a GitHub remote until the user explicitly asks.
-3. Manually test the temporary add-on in the user's normal Firefox profile.
-4. Consider a wider real-site compatibility pass before public release.
-5. Only after the user asks, create a public GitHub repository.
+1. Manually test the temporary add-on in the user's normal Firefox profile.
+2. Consider a wider real-site compatibility pass before public release.
+3. Only after the user asks, create a public GitHub repository.
 
 ## Verification commands
 
