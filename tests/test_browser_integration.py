@@ -277,8 +277,8 @@ class FirefoxIntegrationTests(unittest.TestCase):
             };
             """
         )
-        self.assertEqual(computed["image"], "rgb(128, 128, 128)")
-        self.assertEqual(computed["svg"], "rgb(128, 128, 128)")
+        self.assertEqual(computed["image"], "rgba(255, 255, 255, 0.3)")
+        self.assertIn(computed["svg"], {"transparent", "rgba(0, 0, 0, 0)"})
 
         image = Image.open(io.BytesIO(transparent.screenshot_as_png)).convert("RGB")
         width, height = image.size
@@ -289,7 +289,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
         backing = pixel(0.25, 0.25)
         black_artwork = pixel(0.75, 0.25)
         white_artwork = pixel(0.25, 0.75)
-        self.assertTrue(all(95 <= channel <= 165 for channel in backing), f"backing was {backing}")
+        self.assertTrue(all(60 <= channel <= 120 for channel in backing), f"backing was {backing}")
         self.assertTrue(max(black_artwork) < 80, f"black artwork was {black_artwork}")
         self.assertTrue(min(white_artwork) > 180, f"white artwork was {white_artwork}")
 
@@ -587,6 +587,49 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertEqual(result["bodyColor"], "rgb(58, 46, 26)")
         self.assertFalse(result["backdrop"])
 
+    def test_hydration_style_interference_is_repaired_without_storage_change(self):
+        self.set_extension_storage({"selectedThemeId": "builtin:sepia"})
+        self.open_fixture()
+        self.wait_for_activation()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.documentElement.style.getPropertyValue('--pt-bg') === '#f4ecd8'"
+            )
+        )
+        self.driver.execute_script(
+            """
+            const root = document.documentElement;
+            root.removeAttribute('data-palette-themes-active');
+            root.removeAttribute('data-palette-themes-media-backdrop');
+            const names = [];
+            for (let index = 0; index < root.style.length; index += 1) {
+              names.push(root.style.item(index));
+            }
+            for (const name of names) {
+              if (name.startsWith('--pt-')) {
+                root.style.removeProperty(name);
+              }
+            }
+            """
+        )
+        self.assertFalse(
+            self.driver.execute_script(
+                "return document.documentElement.hasAttribute('data-palette-themes-active')"
+            )
+        )
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                """
+                return document.documentElement.hasAttribute('data-palette-themes-active')
+                  && document.documentElement.style.getPropertyValue('--pt-bg') === '#f4ecd8';
+                """
+            )
+        )
+        self.assertEqual(
+            self.driver.execute_script("return getComputedStyle(document.body).backgroundColor"),
+            "rgb(244, 236, 216)",
+        )
+
     def test_iframes_are_themed_independently(self):
         self.open_fixture()
         self.wait_for_activation()
@@ -627,6 +670,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
             lambda driver: len(driver.find_elements(By.CSS_SELECTOR, "#themeSelect option")) >= 6
         )
         self.assertTrue(self.driver.find_element(By.ID, "enabledToggle").is_selected())
+        self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
         self.assertIn("True Black", self.driver.find_element(By.ID, "themeSelect").text)
 
 

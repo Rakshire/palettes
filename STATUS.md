@@ -22,7 +22,7 @@ Initial standalone implementation.
 - Implemented declarative user-origin content CSS activated by a tiny
   backgroundless content script.
 - Implemented global enable/disable, per-host exclusions, live storage updates,
-  iframe support, and neutral backing for transparent images/SVG artwork.
+  iframe support, and optional backing for transparent raster artwork.
 - Implemented the toolbar popup and full options/theme editor with native color
   pickers, direct hex input, custom theme save/update/delete, and readability
   reporting.
@@ -32,19 +32,23 @@ Initial standalone implementation.
   never inspects colours or image pixels.
 - Added static guardrails keeping that scan bounded.
 - Static tests: 16 passing.
-- Firefox integration tests: 17 passing.
+- Firefox integration tests: 18 passing.
 - Real-site smoke checks: Wikipedia and MDN themed readably; Wikipedia's
   masked toolbar icons were initially invisible and are now visible after the
   compatibility fix. `example.com` DNS resolution failed environmentally during
   the pass and is not counted as a site result.
+- Follow-up interactive-site fixes: added a root-only hydration-interference
+  guard so themes are restored after page startup removes them; narrowed the
+  media backing to translucent raster-only backing after rectangular SVG/icon
+  artifacts were reproduced on Google and the interactive site; exposed the backing
+  toggle in the popup.
 
 ## Repository state
 
 - Local git repository initialized on branch `main`.
-- Initial implementation commit: `e9c4c4b` (`Initial standalone Palette Themes extension`).
 - No GitHub remote has been created or configured.
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `847f8e5472c700c226d6067a72b2cd694f92678f8c209be1a1d5eea77e83b5b5`.
+  SHA-256 `94c05c6adfec8893090ca50776cd112f958bdbf5e2d8e4232c3efe698f7733b5`.
   The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps

@@ -290,6 +290,7 @@
       warningText: dark ? "#ffe6a8" : "#5f4900",
       success: dark ? "#a8ffad" : "#24703a",
       notice: palette.border_focus,
+      mediaBackdrop: dark ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.3)",
     };
   }
 
@@ -324,6 +325,7 @@
     "--pt-warning-text",
     "--pt-success",
     "--pt-notice",
+    "--pt-media-backdrop",
   ]);
 
   function variablesForTheme(theme) {
@@ -364,6 +366,7 @@
       "--pt-warning-text": derived.warningText,
       "--pt-success": derived.success,
       "--pt-notice": derived.notice,
+      "--pt-media-backdrop": derived.mediaBackdrop,
     };
   }
 

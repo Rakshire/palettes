@@ -33,9 +33,12 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 8. Users must be able to save, update, delete, and select custom themes.
 9. Custom themes and settings must be stored locally in extension storage.
 10. Theme changes should apply without requiring a page reload where possible.
-11. Transparent raster images and inline SVG artwork must receive a neutral
-    backing by default so dark artwork does not disappear on darkened pages.
-    This backing must be user-toggleable and must not recolour the artwork.
+11. Transparent raster images must receive a theme-aware translucent backing
+    by default so dark artwork does not disappear on darkened pages. This
+    backing must be user-toggleable and must not recolour the artwork. Inline
+    SVG is not backed by default because most interface SVG already has visible
+    hard-coded or `currentColor` artwork and backing produced rectangular
+    artifacts on real sites.
 12. CSS mask icons should remain visible where practical. Because masks use
     `background-color` as their visible ink, a narrow bounded compatibility
     scan may detect actual masks on likely icon elements. This scan must be
@@ -63,9 +66,10 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 3. Prefer user-origin CSS when Firefox supports it so theme rules win over
    page-authored rules predictably.
 4. Keep runtime work bounded and small. Do not walk the DOM to restyle nodes
-   or inspect colours. The single permitted exception is the debounced
-   masked-icon compatibility scan described above; it targets only likely icon
-   elements/subtrees and is disabled when the user turns it off.
+   or inspect colours. The permitted exceptions are the debounced masked-icon
+   compatibility scan described above and a root-only mutation guard that
+   reapplies extension variables when page hydration removes them. Neither
+   inspects element colours.
 5. No build step should be required to run the extension.
 
 ### Standalone / privacy
@@ -85,7 +89,8 @@ the user-facing reference. The extension must not depend on an earlier skins pro
    cannot be themed by WebExtensions.
 3. Closed shadow DOM cannot be styled by a normal content script. Open shadow
    roots are not specially handled in v1 because doing so would require DOM
-   walking and violate the performance goals.
+   walking beyond the bounded compatibility passes and violate the performance
+   goals.
 4. Pages that use opaque light background images behind text may still be hard
    to read. The extension preserves those images rather than deleting content;
    a future opt-in compatibility mode may address this trade-off.

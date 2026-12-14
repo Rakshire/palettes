@@ -115,3 +115,29 @@ Selenium 4.55.0 was initially resolved but had been published only three days
 earlier. The project deliberately uses Selenium 4.54.0 instead because it had
 been available long enough to receive basic ecosystem scrutiny. Pillow 13.0.0
 is used only for screenshot-pixel assertions in development tests.
+
+## 2026-12-13 — interactive-site regression report
+
+The user reported three related behaviors on Google and
+an interactive site:
+
+- interface icons appeared inside rectangular boxes;
+- picture/collage regions could acquire box-like backings;
+- a theme applied after switching themes, but a reload appeared to lose it
+  until another theme was selected.
+
+Headless reproduction confirmed the first two were primarily caused by the
+original opaque mid-grey backing. Inline SVG icons on both sites were already
+visible through `currentColor` or hard-coded light strokes, so backing them
+only created rectangular artifacts. Raster image backing also became visible
+around transparent/letterboxed assets. Removing inline SVG from the backing and
+making the raster backing translucent/theme-aware substantially cleaned up the
+visual result. The backing is now also available as a popup toggle because the
+trade-off is preference- and site-dependent.
+
+The reload behavior is consistent with hydration/startup code rewriting root
+inline styles after initial extension activation. A regression test now removes
+all extension variables and activation attributes from the document root and
+verifies that the extension restores them without another settings change.
+
+The affected page repeatedly activated correctly in headless reload checks.

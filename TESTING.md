@@ -58,13 +58,16 @@ install the packaged extension, and assert:
 - a CSS background image remains present instead of being blanked;
 - screenshot pixels of a colored image match the source image rather than an
   inverted/blank rendering;
-- transparent black/white artwork remains visible through the neutral backing,
-  and the backing can be disabled;
+- transparent black/white raster artwork remains visible through the
+  translucent backing, inline SVG is not boxed in by that backing, and the
+  backing can be disabled;
 - CSS-masked icon elements and pseudo-elements receive palette foreground ink,
   dynamically inserted masked icons are handled, and the compatibility fix can
   be disabled;
 - changing settings/custom themes through extension storage updates the page
   without reload;
+- simulated site hydration that removes root activation/variables is repaired
+  without another settings change;
 - the options editor can save a custom theme through the actual UI and the
   popup lists/selects it.
 

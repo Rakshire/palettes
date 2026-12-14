@@ -40,6 +40,7 @@
   --pt-warning-text: #ffe6a8;
   --pt-success: #a8ffad;
   --pt-notice: #5a90d0;
+  --pt-media-backdrop: rgba(255, 255, 255, 0.3);
 }
 
 html[data-palette-themes-active="true"] {
@@ -72,12 +73,13 @@ html[data-palette-themes-active="true"] body *::after {
   text-shadow: none !important;
 }
 
-/* Transparent raster images and inline SVG remain fully visible when a page
- * designed them for a light backing. Mid-grey keeps both dark and light
- * artwork legible without recolouring the artwork itself; opaque images cover
- * the backing completely. */
-html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] body :is(img, input[type="image"], svg) {
-  background-color: #808080 !important;
+/* Transparent raster images remain visible when a page designed them for the
+ * opposite backing polarity. The backing is theme-aware and translucent so it
+ * is less visually intrusive than an opaque box. Inline SVG is deliberately
+ * excluded: most SVG interface icons already use currentColor or visible
+ * hard-coded colours, and backing them produced large rectangular artifacts. */
+html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] body :is(img, input[type="image"]) {
+  background-color: var(--pt-media-backdrop) !important;
 }
 
 /* CSS masks use background-color as their visible ink. The content script adds

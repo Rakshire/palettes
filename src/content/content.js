@@ -25,8 +25,16 @@
     '[role="img"]',
   ].join(",");
   const MASK_SCAN_SELECTOR = `${MASK_ICON_CANDIDATE_SELECTOR},${MASK_ICON_CLASS_SELECTOR}`;
+  const ACTIVATION_GUARD_VARIABLES = Object.freeze(["--pt-bg", "--pt-fg", "--pt-link"]);
 
   let refreshSequence = 0;
+  let activeSettings = null;
+  let activeVariables = null;
+  let expectedMediaBackdrop = false;
+  let themeShouldBeActive = false;
+  let activationObserver = null;
+  let reapplySequence = 0;
+  let reapplyTimer = 0;
   let maskIconFixEnabled = false;
   let maskScanSequence = 0;
   let maskScanTimer = 0;
@@ -36,6 +44,14 @@
 
   function rootElement() {
     return document.documentElement;
+  }
+
+  function cancelPendingReapply() {
+    reapplySequence += 1;
+    if (reapplyTimer) {
+      clearTimeout(reapplyTimer);
+      reapplyTimer = 0;
+    }
   }
 
   function cancelPendingMaskScan() {
@@ -64,7 +80,19 @@
     }
   }
 
+  function stopActivationObserver() {
+    if (activationObserver) {
+      activationObserver.disconnect();
+      activationObserver = null;
+    }
+  }
+
   function clearTheme() {
+    themeShouldBeActive = false;
+    activeVariables = null;
+    expectedMediaBackdrop = false;
+    cancelPendingReapply();
+    stopActivationObserver();
     maskIconFixEnabled = false;
     stopMaskIconObserver();
     clearMaskIconFixes();
@@ -80,24 +108,112 @@
     }
   }
 
+  function activationIsIntact() {
+    if (!themeShouldBeActive) {
+      return true;
+    }
+    const root = rootElement();
+    if (!root || !activeVariables || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
+      return false;
+    }
+    if (root.hasAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE) !== expectedMediaBackdrop) {
+      return false;
+    }
+    for (const name of ACTIVATION_GUARD_VARIABLES) {
+      if (root.style.getPropertyValue(name) !== activeVariables[name]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function scheduleReapplyCurrentSettings() {
+    if (!activeSettings) {
+      return;
+    }
+    const sequence = ++reapplySequence;
+    if (reapplyTimer) {
+      clearTimeout(reapplyTimer);
+    }
+    reapplyTimer = setTimeout(() => {
+      reapplyTimer = 0;
+      if (sequence !== reapplySequence || !activeSettings) {
+        return;
+      }
+      if (themeShouldBeActive && !activationIsIntact()) {
+        applySettings(activeSettings);
+      }
+    }, 60);
+  }
+
+  function ensureActivationObserver() {
+    const root = rootElement();
+    if (activationObserver || !root || !themeShouldBeActive) {
+      return;
+    }
+    activationObserver = new MutationObserver(() => {
+      if (themeShouldBeActive && !activationIsIntact()) {
+        scheduleReapplyCurrentSettings();
+      }
+    });
+    activationObserver.observe(root, {
+      attributes: true,
+      attributeFilter: ["style", PT.ACTIVE_ATTRIBUTE, PT.MEDIA_BACKDROP_ATTRIBUTE],
+    });
+  }
+
   function applyTheme(theme, mediaBackdrop) {
     const root = rootElement();
     if (!root) {
-      return;
+      return false;
     }
     const variables = PT.variablesForTheme(theme);
     if (!variables) {
-      return;
+      return false;
     }
     for (const [name, value] of Object.entries(variables)) {
       root.style.setProperty(name, value);
     }
-    if (mediaBackdrop) {
+    expectedMediaBackdrop = Boolean(mediaBackdrop);
+    if (expectedMediaBackdrop) {
       root.setAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE, "true");
     } else {
       root.removeAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE);
     }
     root.setAttribute(PT.ACTIVE_ATTRIBUTE, "true");
+    activeVariables = variables;
+    themeShouldBeActive = true;
+    ensureActivationObserver();
+    return true;
+  }
+
+  function applySettings(settings) {
+    maskIconFixEnabled = Boolean(settings.maskIconFix);
+    const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
+    if (!settings.enabled || excluded) {
+      clearTheme();
+      return;
+    }
+    const applied = applyTheme(PT.resolveTheme(settings), settings.mediaBackdrop);
+    if (!applied) {
+      return;
+    }
+
+    if (maskIconFixEnabled) {
+      ensureMaskIconObserver();
+      scheduleMaskIconScan(document);
+    } else {
+      stopMaskIconObserver();
+      clearMaskIconFixes();
+    }
+  }
+
+  function reapplyCurrentSettings() {
+    if (activeSettings) {
+      applySettings(activeSettings);
+    } else {
+      refresh();
+    }
   }
 
   function hasCssMask(style) {
@@ -268,13 +384,19 @@
     });
   }
 
-  function scheduleLifecycleScans() {
+  function scheduleLifecycleWork() {
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", () => scheduleMaskIconScan(document), { once: true });
+      document.addEventListener("DOMContentLoaded", () => {
+        reapplyCurrentSettings();
+        scheduleMaskIconScan(document);
+      }, { once: true });
     } else {
       scheduleMaskIconScan(document);
     }
-    window.addEventListener("load", () => scheduleMaskIconScan(document), { once: true });
+    window.addEventListener("load", () => {
+      reapplyCurrentSettings();
+      scheduleMaskIconScan(document);
+    }, { once: true });
   }
 
   async function refresh() {
@@ -283,28 +405,15 @@
     try {
       settings = await PT.loadSettings();
     } catch (_error) {
+      activeSettings = null;
       clearTheme();
       return;
     }
     if (sequence !== refreshSequence) {
       return;
     }
-
-    maskIconFixEnabled = Boolean(settings.maskIconFix);
-    const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
-    if (!settings.enabled || excluded) {
-      clearTheme();
-      return;
-    }
-    applyTheme(PT.resolveTheme(settings), settings.mediaBackdrop);
-
-    if (maskIconFixEnabled) {
-      ensureMaskIconObserver();
-      scheduleMaskIconScan(document);
-    } else {
-      stopMaskIconObserver();
-      clearMaskIconFixes();
-    }
+    activeSettings = settings;
+    applySettings(settings);
   }
 
   const extensionApi = globalThis.browser;
@@ -320,6 +429,6 @@
     });
   }
 
-  scheduleLifecycleScans();
+  scheduleLifecycleWork();
   refresh();
 })();

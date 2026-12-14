@@ -145,13 +145,13 @@ class ContentCssTests(unittest.TestCase):
         # Media tags are expected inside :not(:where(...)) exclusions. Remove
         # those exclusion lists before checking for direct media-targeting
         # rules. The single permitted direct rule is the activation-scoped
-        # neutral backing for transparent artwork; it may set a backing colour
+        # bounded backing for transparent artwork; it may set a backing colour
         # but must not restyle, hide, filter, or remove the media itself.
         without_exclusions = re.sub(r":not\(:where\([^)]*\)\)", "", self.css, flags=re.I)
         media_token = re.compile(r"\b(?:img|picture|video|canvas|svg|iframe|object|embed)\b", re.I)
         permitted_selector = (
             'html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] '
-            'body :is(img, input[type="image"], svg)'
+            'body :is(img, input[type="image"])'
         )
         direct_media_rules = []
         for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", without_exclusions):
@@ -163,7 +163,7 @@ class ContentCssTests(unittest.TestCase):
         self.assertEqual(len(direct_media_rules), 1)
         selector, declarations = direct_media_rules[0]
         self.assertEqual(selector, permitted_selector)
-        self.assertIn("background-color: #808080 !important;", declarations)
+        self.assertIn("background-color: var(--pt-media-backdrop) !important;", declarations)
         self.assertNotIn("filter", declarations)
         self.assertNotIn("opacity", declarations)
         self.assertNotIn("display", declarations)

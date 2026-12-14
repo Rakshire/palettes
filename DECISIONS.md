@@ -105,6 +105,10 @@ inline `svg` elements by default. Opaque images cover the backing completely;
 transparent dark and light artwork both retain contrast against mid-grey. No
 image pixels are recoloured, filtered, or analyzed.
 
+**Superseded in part:** real-site artifacts later led to raster-only,
+translucent, polarity-aware backing. See “backing narrowed after real-site
+artifacts” below.
+
 This is deliberately a deterministic compromise rather than runtime image
 classification. Users can disable it in Settings if they prefer cleaner page
 visuals over maximum artwork visibility.
@@ -164,3 +168,46 @@ being blanked by the transparent-surface reset.
 - Validation should normalize 3-digit hex to 6-digit lowercase hex.
 - Invalid custom themes should not crash the content script; fall back to the
   default built-in theme.
+
+## 2026-12-13 — hydration-interference activation guard
+
+Manual testing on an interactive Next.js site showed a repeatable pattern:
+changing the selected theme applied it, but reloading the page appeared to lose
+it until another theme was selected. The most likely cause is page startup or
+hydration code rewriting the root `style` attribute/attributes after the
+extension first applies its variables. Selecting another theme later merely
+re-ran the application logic after hydration had finished.
+
+The content script now keeps the last sanitized settings in memory, reapplies
+them at DOMContentLoaded/load, and uses a root-only mutation observer for
+`style` and the extension activation attributes. If the extension's sentinel
+variables or activation attributes are removed, they are restored without a
+storage read or another user action. The observer does not inspect page
+colours, does not walk the DOM, and only watches the root element, so the
+overhead is bounded and small.
+
+This intentionally protects only extension-owned custom properties/attributes.
+It does not overwrite unrelated root inline styles belonging to the page.
+
+## 2026-12-13 — backing narrowed after real-site artifacts
+
+The original opaque mid-grey backing applied to every raster image and inline
+SVG. Real-site testing showed that this preserved some transparent artwork but
+created highly visible rectangles around ordinary interface icons and logos,
+especially on Google and the interactive site. Most inline SVG interface
+icons already use `currentColor` or visible hard-coded strokes/fills, so the
+backing was usually unnecessary and visually harmful.
+
+The backing is now:
+
+- limited to raster `img` and image inputs;
+- translucent rather than opaque;
+- polarity-aware: light-on-dark themes receive a translucent light backing,
+  while light themes receive a translucent dark backing;
+- exposed directly in the toolbar popup as well as the options page.
+
+This remains a deterministic compromise. It cannot know which pixels are
+transparent without prohibited image analysis, so rectangular backing can still
+be visible around transparent or letterboxed raster assets. Users who prefer
+cleaner visuals can disable it; users who encounter disappearing transparent
+artwork can keep it enabled.

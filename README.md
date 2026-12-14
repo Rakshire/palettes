@@ -18,8 +18,11 @@ custom properties selected by the user.
 - Theme editor with native colour pickers and direct hex input.
 - User-created themes saved in local extension storage.
 - Image-safe design: no inversion, filters, opacity changes, or blanket removal
-  of images/background images. Transparent artwork receives an optional
-  neutral backing so dark/light assets remain visible.
+  of images/background images. Transparent raster artwork receives an optional
+  theme-aware translucent backing so dark/light assets remain visible. Inline
+  SVG icons are not boxed in by that backing.
+- Reload-resistant activation: bounded root guards reapply theme variables when
+  site hydration/startup code removes them.
 - CSS mask-icon compatibility: icons drawn with masks keep palette-colored ink
   through a tiny bounded, user-disableable compatibility scan. The scan checks
   masks only; it does not inspect colours or image pixels.
