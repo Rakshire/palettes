@@ -48,7 +48,8 @@ Initial standalone implementation.
 - SVG files loaded through `<img>` are now excluded from raster backing after
   small interface icons reproduced the remaining grey-box artifact.
 - Navigation/sidebar chrome now keeps an opaque theme background so underlying
-  fixed/mobile layers cannot show through as duplicate graphics.
+  fixed/mobile layers cannot show through as duplicate graphics; this
+  resolved the duplicated logo.
 
 ## Repository state
 

@@ -176,3 +176,12 @@ remaining plausible mechanism is occlusion: the surface reset makes sidebar
 chrome transparent, allowing another logo-bearing layer underneath to show
 through. Navigation/sidebar surfaces now receive the opaque base theme
 background. 
+
+
+## 2026-12-14 — duplicate logo fix confirmed by user
+
+After navigation/sidebar chrome was changed to retain an opaque theme
+background, the duplicated logo disappeared on the previously
+affected page. This supports the occlusion-layer
+diagnosis: the second graphic was an underlying layer that the page expected
+opaque sidebar chrome to conceal.
