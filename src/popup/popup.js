@@ -7,6 +7,7 @@
   const elements = {
     enabled: document.getElementById("enabledToggle"),
     mediaBackdrop: document.getElementById("mediaBackdropToggle"),
+    stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
     themeSelect: document.getElementById("themeSelect"),
     currentHost: document.getElementById("currentHost"),
     siteToggle: document.getElementById("siteToggle"),
@@ -79,6 +80,7 @@
     currentSettings = settings;
     elements.enabled.checked = settings.enabled;
     elements.mediaBackdrop.checked = settings.mediaBackdrop;
+    elements.stripBackgroundImages.checked = settings.stripBackgroundImages;
     renderThemeOptions(settings);
     renderSiteControls(settings);
   }
@@ -125,6 +127,10 @@
     savePatch({ mediaBackdrop: elements.mediaBackdrop.checked });
   });
 
+  elements.stripBackgroundImages.addEventListener("change", () => {
+    savePatch({ stripBackgroundImages: elements.stripBackgroundImages.checked });
+  });
+
   elements.themeSelect.addEventListener("change", () => {
     savePatch({ selectedThemeId: elements.themeSelect.value });
   });
@@ -142,7 +148,7 @@
     if (areaName !== "local") {
       return;
     }
-    const watched = ["enabled", "mediaBackdrop", "selectedThemeId", "customThemes", "excludedHosts"];
+    const watched = ["enabled", "mediaBackdrop", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
     if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       refresh();
     }

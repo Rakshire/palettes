@@ -95,6 +95,14 @@ html[data-palette-themes-active="true"] body .palette-themes-mask-icon-after::af
   background-color: var(--pt-fg) !important;
 }
 
+
+/* Optional compatibility mode for old themes that put light decorative
+ * gradients/images behind text. This is off by default because CSS background
+ * images can also be content. */
+html[data-palette-themes-active="true"][data-palette-themes-strip-bg-images="true"] body *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {
+  background-image: none !important;
+}
+
 /* Semantic content surfaces receive the palette panel colour. Divs are left
  * transparent because most sites use them for unrelated layout structure. */
 html[data-palette-themes-active="true"] body :is(article, dialog, form, fieldset, blockquote, pre, table),

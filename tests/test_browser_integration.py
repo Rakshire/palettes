@@ -311,6 +311,32 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertTrue(max(black_artwork) < 80, f"black artwork was {black_artwork}")
         self.assertTrue(min(white_artwork) > 180, f"white artwork was {white_artwork}")
 
+    def test_css_background_image_strip_mode_is_opt_in_and_effective(self):
+        self.open_fixture()
+        self.wait_for_activation()
+        self.assertNotEqual(
+            self.driver.execute_script("return getComputedStyle(document.getElementById('css-image')).backgroundImage"),
+            "none",
+        )
+        original_window = self.driver.current_window_handle
+        self.driver.switch_to.new_window("tab")
+        try:
+            self.set_extension_storage({"stripBackgroundImages": True})
+        finally:
+            self.driver.close()
+            self.driver.switch_to.window(original_window)
+
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return getComputedStyle(document.getElementById('css-image')).backgroundImage === 'none'"
+            )
+        )
+        self.assertTrue(
+            self.driver.execute_script(
+                "return document.getElementById('test-image').complete && document.getElementById('test-image').naturalWidth > 0"
+            )
+        )
+
     def test_transparent_image_backing_can_be_disabled(self):
         self.set_extension_storage({"mediaBackdrop": False})
         self.open_fixture()

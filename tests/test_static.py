@@ -138,7 +138,15 @@ class ContentCssTests(unittest.TestCase):
             "visibility: hidden",
             "content-visibility",
         ]
-        lowered = self.css.lower()
+        css_without_opt_in_strip = self.css.replace(
+            'html[data-palette-themes-active="true"][data-palette-themes-strip-bg-images="true"] '
+            'body *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {\n'
+            '  background-image: none !important;\n'
+            '}',
+            ''
+        )
+        self.assertNotEqual(css_without_opt_in_strip, self.css)
+        lowered = css_without_opt_in_strip.lower()
         for token in forbidden:
             self.assertNotIn(token, lowered)
 

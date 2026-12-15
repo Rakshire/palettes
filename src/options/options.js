@@ -7,6 +7,7 @@
     enabled: document.getElementById("enabledToggle"),
     mediaBackdrop: document.getElementById("mediaBackdropToggle"),
     maskIconFix: document.getElementById("maskIconFixToggle"),
+    stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
     activeTheme: document.getElementById("activeThemeSelect"),
     addExclusionForm: document.getElementById("addExclusionForm"),
     exclusionInput: document.getElementById("exclusionInput"),
@@ -69,6 +70,7 @@
     elements.enabled.checked = currentSettings.enabled;
     elements.mediaBackdrop.checked = currentSettings.mediaBackdrop;
     elements.maskIconFix.checked = currentSettings.maskIconFix;
+    elements.stripBackgroundImages.checked = currentSettings.stripBackgroundImages;
   }
 
   function renderExclusions(currentSettings) {
@@ -303,6 +305,10 @@
     await browser.storage.local.set({ maskIconFix: elements.maskIconFix.checked });
   });
 
+  elements.stripBackgroundImages.addEventListener("change", async () => {
+    await browser.storage.local.set({ stripBackgroundImages: elements.stripBackgroundImages.checked });
+  });
+
   elements.activeTheme.addEventListener("change", async () => {
     await browser.storage.local.set({ selectedThemeId: elements.activeTheme.value });
   });
@@ -447,7 +453,7 @@
     if (areaName !== "local") {
       return;
     }
-    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "selectedThemeId", "customThemes", "excludedHosts"];
+    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
     if (!watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       return;
     }

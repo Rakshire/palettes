@@ -255,3 +255,12 @@ extension now gives semantic navigation/sidebar containers and common sidebar
 data attributes the opaque base theme background. This preserves intentional
 occlusion layering without restoring page-authored colours or adding runtime
 layout analysis.
+
+
+## 2026-12-15 — optional CSS background stripping
+
+Testing `a small phpBB forum` showed light phpBB decorative CSS background images
+remaining behind white themed text. Because blanket background removal can
+delete content, the extension now has an opt-in Strip CSS backgrounds mode in
+the popup/options. When enabled, non-media elements have CSS background images
+removed while real image elements remain untouched. The mode is off by default.

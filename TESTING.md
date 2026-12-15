@@ -68,6 +68,7 @@ install the packaged extension, and assert:
   without reload;
 - simulated site hydration that removes root activation/variables is repaired
   without another settings change;
+- opt-in CSS background stripping removes fixture backgrounds without touching image elements;
 - classed transparent media-overlay buttons remain transparent while native
   classless buttons still receive a visible themed surface;
 - the options editor can save a custom theme through the actual UI and the

@@ -25,6 +25,7 @@
     '[role="img"]',
   ].join(",");
   const MASK_SCAN_SELECTOR = `${MASK_ICON_CANDIDATE_SELECTOR},${MASK_ICON_CLASS_SELECTOR}`;
+  const STRIP_BG_IMAGES_ATTRIBUTE = "data-palette-themes-strip-bg-images";
   const ACTIVATION_GUARD_VARIABLES = Object.freeze(["--pt-bg", "--pt-fg", "--pt-link"]);
 
   let refreshSequence = 0;
@@ -103,6 +104,7 @@
     }
     root.removeAttribute(PT.ACTIVE_ATTRIBUTE);
     root.removeAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE);
+    root.removeAttribute(STRIP_BG_IMAGES_ATTRIBUTE);
     for (const name of PT.VARIABLE_NAMES) {
       root.style.removeProperty(name);
     }
@@ -162,7 +164,7 @@
     });
   }
 
-  function applyTheme(theme, mediaBackdrop) {
+  function applyTheme(theme, mediaBackdrop, stripBackgroundImages) {
     const root = rootElement();
     if (!root) {
       return false;
@@ -179,6 +181,12 @@
       root.setAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE, "true");
     } else {
       root.removeAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE);
+    root.removeAttribute(STRIP_BG_IMAGES_ATTRIBUTE);
+    }
+    if (stripBackgroundImages) {
+      root.setAttribute(STRIP_BG_IMAGES_ATTRIBUTE, "true");
+    } else {
+      root.removeAttribute(STRIP_BG_IMAGES_ATTRIBUTE);
     }
     root.setAttribute(PT.ACTIVE_ATTRIBUTE, "true");
     activeVariables = variables;
@@ -194,7 +202,7 @@
       clearTheme();
       return;
     }
-    const applied = applyTheme(PT.resolveTheme(settings), settings.mediaBackdrop);
+    const applied = applyTheme(PT.resolveTheme(settings), settings.mediaBackdrop, settings.stripBackgroundImages);
     if (!applied) {
       return;
     }
@@ -422,7 +430,7 @@
       if (areaName !== "local") {
         return;
       }
-      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "selectedThemeId", "customThemes", "excludedHosts"];
+      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
       if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
         refresh();
       }

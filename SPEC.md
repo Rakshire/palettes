@@ -51,8 +51,9 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 2. Never use CSS filters or blend-mode rewrites to recolor media.
 3. Never hide, dim, or blanket-remove `img`, `picture`, `video`, `canvas`,
    `svg`, `iframe`, `object`, or `embed` content.
-4. Do not use the old brute-force `background-image: none` strategy: CSS
-   background images may be content and must not be blanked by default.
+4. Do not use the old brute-force `background-image: none` strategy by
+   default: CSS background images may be content. An explicit user-controlled
+   compatibility mode may strip them for older decorative themes.
 5. Automated tests must check the stylesheet source, live computed styles,
    and rendered screenshot pixels for ordinary opaque images, CSS background
    images, transparent raster images, inline SVG backing behavior, and CSS

@@ -185,3 +185,12 @@ background, the duplicated logo disappeared on the previously
 affected page. This supports the occlusion-layer
 diagnosis: the second graphic was an underlying layer that the page expected
 opaque sidebar chrome to conceal.
+
+
+## 2026-12-15 — optional CSS background stripping
+
+Testing `a small phpBB forum` showed light phpBB decorative CSS background images
+remaining behind white themed text. Because blanket background removal can
+delete content, the extension now has an opt-in Strip CSS backgrounds mode in
+the popup/options. When enabled, non-media elements have CSS background images
+removed while real image elements remain untouched. The mode is off by default.

@@ -32,7 +32,7 @@ Initial standalone implementation.
   never inspects colours or image pixels.
 - Added static guardrails keeping that scan bounded.
 - Static tests: 16 passing.
-- Firefox integration tests: 19 passing.
+- Firefox integration tests: 20 passing.
 - Real-site smoke checks: Wikipedia and MDN themed readably; Wikipedia's
   masked toolbar icons were initially invisible and are now visible after the
   compatibility fix. `example.com` DNS resolution failed environmentally during
@@ -56,7 +56,7 @@ Initial standalone implementation.
 - Local git repository initialized on branch `main`.
 - No GitHub remote has been created or configured.
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `a5d672b8ec8d8e07be0855f79e7e476f92a0ec3d969958d5030dae748bb4cd90`.
+  SHA-256 `b76a2ea2c88dff582ea30ae83afb93645f8e5697333a254a20a661a7b5e8f43e`.
   The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps
