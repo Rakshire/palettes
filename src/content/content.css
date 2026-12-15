@@ -76,9 +76,10 @@ html[data-palette-themes-active="true"] body *::after {
 /* Transparent raster images remain visible when a page designed them for the
  * opposite backing polarity. The backing is theme-aware and translucent so it
  * is less visually intrusive than an opaque box. Inline SVG is deliberately
- * excluded: most SVG interface icons already use currentColor or visible
- * hard-coded colours, and backing them produced large rectangular artifacts. */
-html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] body :is(img, input[type="image"]) {
+ * excluded, whether inline or loaded through an image element: most SVG
+ * interface icons already use currentColor or visible hard-coded colours, and
+ * backing them produced rectangular artifacts. */
+html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] body :is(img, input[type="image"]):not([src*=".svg" i]) {
   background-color: var(--pt-media-backdrop) !important;
 }
 

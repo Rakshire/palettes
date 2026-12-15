@@ -19,8 +19,9 @@ custom properties selected by the user.
 - User-created themes saved in local extension storage.
 - Image-safe design: no inversion, filters, opacity changes, or blanket removal
   of images/background images. Transparent raster artwork receives an optional
-  theme-aware translucent backing so dark/light assets remain visible. Inline
-  SVG icons are not boxed in by that backing.
+  theme-aware translucent backing so dark/light assets remain visible. SVG
+  icons are not boxed in by that backing, whether inline or loaded through
+  `<img>`.
 - Reload-resistant activation: bounded root guards reapply theme variables when
   site hydration/startup code removes them.
 - CSS mask-icon compatibility: icons drawn with masks keep palette-colored ink

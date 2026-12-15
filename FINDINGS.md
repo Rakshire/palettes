@@ -155,3 +155,14 @@ Restricting generic button backgrounds to classless native controls made the
 real site overlay compute as transparent, and the underlying video became
 visible in the headless screenshot. A fixture regression test now covers this
 transparent media-overlay button pattern.
+
+## 2026-12-14 — SVG-in-`img` icon backing
+
+On an interactive site, the remaining
+grey squares were computed as `rgba(255, 255, 255, 0.3)` backing on tiny
+`<img>` elements whose sources were SVG icon files. After the selector fix,
+those same elements computed transparent while transparent raster artwork in
+the fixture retained its backing.
+
+The same inspection found zero active mask-icon compatibility fixes on the
+page, so a separate duplicated-logo report is not explained by that scanner.

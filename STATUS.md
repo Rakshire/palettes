@@ -45,13 +45,15 @@ Initial standalone implementation.
 - Additional media-overlay fix: classed transparent click-capture buttons no
   longer receive an opaque generic button surface, while classless native
   buttons remain visibly themed.
+- SVG files loaded through `<img>` are now excluded from raster backing after
+  small interface icons reproduced the remaining grey-box artifact.
 
 ## Repository state
 
 - Local git repository initialized on branch `main`.
 - No GitHub remote has been created or configured.
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `a7fb829152fd3e7f55c5c66fc55235de2661af62c4fa77067d660879d3608843`.
+  SHA-256 `c2274b94de02972901152f704e9639c952fefa894f78fe7353693c685f155ad4`.
   The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps

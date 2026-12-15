@@ -151,7 +151,7 @@ class ContentCssTests(unittest.TestCase):
         media_token = re.compile(r"\b(?:img|picture|video|canvas|svg|iframe|object|embed)\b", re.I)
         permitted_selector = (
             'html[data-palette-themes-active="true"][data-palette-themes-media-backdrop="true"] '
-            'body :is(img, input[type="image"])'
+            'body :is(img, input[type="image"]):not([src*=".svg" i])'
         )
         direct_media_rules = []
         for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", without_exclusions):

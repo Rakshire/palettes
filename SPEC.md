@@ -35,10 +35,10 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 10. Theme changes should apply without requiring a page reload where possible.
 11. Transparent raster images must receive a theme-aware translucent backing
     by default so dark artwork does not disappear on darkened pages. This
-    backing must be user-toggleable and must not recolour the artwork. Inline
-    SVG is not backed by default because most interface SVG already has visible
-    hard-coded or `currentColor` artwork and backing produced rectangular
-    artifacts on real sites.
+    backing must be user-toggleable and must not recolour the artwork. SVG is
+    not backed by default, whether inline or loaded through `<img>`, because
+    most interface SVG already has visible hard-coded or `currentColor`
+    artwork and backing produced rectangular artifacts on real sites.
 12. CSS mask icons should remain visible where practical. Because masks use
     `background-color` as their visible ink, a narrow bounded compatibility
     scan may detect actual masks on likely icon elements. This scan must be

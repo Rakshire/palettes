@@ -287,11 +287,13 @@ class FirefoxIntegrationTests(unittest.TestCase):
             """
             return {
               image: getComputedStyle(document.getElementById('transparent-image')).backgroundColor,
+              svgImage: getComputedStyle(document.getElementById('svg-image-icon')).backgroundColor,
               svg: getComputedStyle(document.getElementById('test-svg')).backgroundColor,
             };
             """
         )
         self.assertEqual(computed["image"], "rgba(255, 255, 255, 0.3)")
+        self.assertIn(computed["svgImage"], {"transparent", "rgba(0, 0, 0, 0)"})
         self.assertIn(computed["svg"], {"transparent", "rgba(0, 0, 0, 0)"})
 
         image = Image.open(io.BytesIO(transparent.screenshot_as_png)).convert("RGB")

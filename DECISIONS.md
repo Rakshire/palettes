@@ -229,3 +229,18 @@ pure CSS, bounded, and avoids runtime geometry or DOM inspection. The trade-off
 is that some classed buttons may look less filled-in after their author colors
 are neutralized; readability is preserved through themed text, borders, focus
 states, and preserved background images.
+
+## 2026-12-14 — SVG files are excluded from image backing too
+
+The raster-only backing still produced small grey rectangles on the interactive site. Inspection showed the affected icons were not inline SVG; they were
+SVG files loaded through ordinary `<img>` elements. These are interface icons
+with the same transparency characteristics as inline SVG, so backing them has
+the same rectangular-artifact problem.
+
+The backing selector now excludes image inputs and `img` elements whose source
+contains `.svg`, including query-stringed static asset URLs. This is a simple
+source-extension heuristic rather than image-content analysis. Transparent
+raster formats such as PNG/WebP/GIF still receive the optional backing.
+
+A duplicated logo was also investigated. The extension does not clone or
+duplicate DOM elements, and no site-specific DOM hiding rule was added.

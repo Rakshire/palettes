@@ -59,8 +59,8 @@ install the packaged extension, and assert:
 - screenshot pixels of a colored image match the source image rather than an
   inverted/blank rendering;
 - transparent black/white raster artwork remains visible through the
-  translucent backing, inline SVG is not boxed in by that backing, and the
-  backing can be disabled;
+  translucent backing, inline or image-loaded SVG is not boxed in by that
+  backing, and the backing can be disabled;
 - CSS-masked icon elements and pseudo-elements receive palette foreground ink,
   dynamically inserted masked icons are handled, and the compatibility fix can
   be disabled;
