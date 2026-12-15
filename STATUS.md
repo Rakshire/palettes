@@ -47,13 +47,15 @@ Initial standalone implementation.
   buttons remain visibly themed.
 - SVG files loaded through `<img>` are now excluded from raster backing after
   small interface icons reproduced the remaining grey-box artifact.
+- Navigation/sidebar chrome now keeps an opaque theme background so underlying
+  fixed/mobile layers cannot show through as duplicate graphics.
 
 ## Repository state
 
 - Local git repository initialized on branch `main`.
 - No GitHub remote has been created or configured.
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `c2274b94de02972901152f704e9639c952fefa894f78fe7353693c685f155ad4`.
+  SHA-256 `a5d672b8ec8d8e07be0855f79e7e476f92a0ec3d969958d5030dae748bb4cd90`.
   The archive is a local build artifact and is intentionally not committed.
 
 ## Next steps

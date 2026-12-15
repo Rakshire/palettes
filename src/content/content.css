@@ -103,6 +103,15 @@ html[data-palette-themes-active="true"] body :is([role="article"], [role="dialog
   color: var(--pt-fg) !important;
 }
 
+/* Navigation chrome is an opaque occlusion surface as well as a text surface.
+ * Keeping it transparent can reveal duplicated fixed/mobile/sidebar layers
+ * that the page expects its own opaque background to hide. Use the base theme
+ * background rather than page-authored colours. */
+html[data-palette-themes-active="true"] body :is(aside, nav, [role="navigation"], [data-sidebar], [data-slot="sidebar-inner"]) {
+  background-color: var(--pt-bg) !important;
+  color: var(--pt-fg) !important;
+}
+
 html[data-palette-themes-active="true"] body a,
 html[data-palette-themes-active="true"] body a:link,
 html[data-palette-themes-active="true"] body a *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {

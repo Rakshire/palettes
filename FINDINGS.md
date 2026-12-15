@@ -166,3 +166,13 @@ the fixture retained its backing.
 
 The same inspection found zero active mask-icon compatibility fixes on the
 page, so a separate duplicated-logo report is not explained by that scanner.
+
+
+## 2026-12-14 — duplicate logo follow-up
+
+The duplicate logo disappears when the site is excluded, so
+the extension is involved even though it does not duplicate DOM nodes. The
+remaining plausible mechanism is occlusion: the surface reset makes sidebar
+chrome transparent, allowing another logo-bearing layer underneath to show
+through. Navigation/sidebar surfaces now receive the opaque base theme
+background. 

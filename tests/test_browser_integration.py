@@ -163,6 +163,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
               forcefulBg: computed('#forceful').backgroundColor,
               forcefulColor: computed('#forceful').color,
               linkColor: computed('#test-link').color,
+              sidebarBg: computed('#test-sidebar').backgroundColor,
               inputBg: computed('#test-input').backgroundColor,
               inputColor: computed('#test-input').color,
               buttonBg: computed('#test-button').backgroundColor,
@@ -179,6 +180,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertNotEqual(styles["forcefulBg"], "rgb(255, 255, 255)")
         self.assertEqual(styles["forcefulColor"], "rgb(255, 255, 255)")
         self.assertEqual(styles["linkColor"], "rgb(142, 195, 245)")
+        self.assertEqual(styles["sidebarBg"], "rgb(0, 0, 0)")
         self.assertEqual(styles["inputBg"], "rgb(13, 13, 13)")
         self.assertEqual(styles["inputColor"], "rgb(255, 255, 255)")
         self.assertEqual(styles["buttonBg"], "rgb(20, 20, 20)")

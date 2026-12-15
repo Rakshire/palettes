@@ -244,3 +244,14 @@ raster formats such as PNG/WebP/GIF still receive the optional backing.
 
 A duplicated logo was also investigated. The extension does not clone or
 duplicate DOM elements, and no site-specific DOM hiding rule was added.
+
+
+## 2026-12-14 — navigation chrome remains an occlusion surface
+
+The duplicated logo persisted after SVG backing was removed, and disabling
+theming for the site made it disappear. The likely mechanism is transparent sidebar
+chrome revealing another fixed/mobile/sidebar logo layer underneath. The
+extension now gives semantic navigation/sidebar containers and common sidebar
+data attributes the opaque base theme background. This preserves intentional
+occlusion layering without restoring page-authored colours or adding runtime
+layout analysis.
