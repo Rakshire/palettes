@@ -373,3 +373,13 @@ blockquote as elevated chrome therefore recolours the entire reading surface.
 This is a useful reminder that semantic HTML elements are frequently repurposed
 as top-level content containers on long-form reading sites, and elevation
 decisions based on element semantics alone will misjudge them.
+
+
+## 2026-12-16 — the reading site chapter containers use role="article" on plain divs
+
+A correction to the earlier the reading site finding: the first probe matched the summary's ancestor chain. The actual chapter content sits in plain divs inside a
+`<div role="article">` - no blockquote at all. Both semantic patterns therefore mark
+reading surfaces on the reading site, and both needed the base-background treatment. Lesson
+recorded for future probing: when a selector matches multiple regions of a
+page, verify the chain for the specific region under investigation rather than
+the first match.

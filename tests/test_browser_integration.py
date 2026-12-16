@@ -535,11 +535,16 @@ class FirefoxIntegrationTests(unittest.TestCase):
         nested_bg = self.driver.execute_script(
             "return getComputedStyle(document.getElementById('nested-quote')).backgroundColor"
         )
-        self.assertEqual(nested_bg, "rgb(13, 13, 13)")
+        self.assertEqual(nested_bg, "rgb(0, 0, 0)")
         article_bg = self.driver.execute_script(
             "return getComputedStyle(document.getElementById('article-card')).backgroundColor"
         )
-        self.assertEqual(article_bg, "rgb(13, 13, 13)")
+        self.assertEqual(article_bg, "rgb(0, 0, 0)")
+        # Embedded objects keep the panel elevation.
+        table_bg = self.driver.execute_script(
+            "return getComputedStyle(document.querySelector('table')).backgroundColor"
+        )
+        self.assertEqual(table_bg, "rgb(13, 13, 13)")
 
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()

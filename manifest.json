@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Palette Themes",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Lightweight local colour themes for websites, with custom hex palettes and image-safe styling.",
   "permissions": [
     "storage",

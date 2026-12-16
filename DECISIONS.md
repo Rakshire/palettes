@@ -449,3 +449,28 @@ elevation is the intended card structure, and no reading-site regression has
 been observed there. Verified live: the reading site chapter text computes the base
 background colour. Shipped as 0.1.5 because 0.1.4 signing may already have
 been in progress.
+
+
+## 2026-12-16 — articles are reading surfaces too; no nested-quote elevation
+
+The 0.1.5 blockquote fix was incomplete: live probing of the actual the reading site chapter
+content (the earlier probe had accidentally followed the summary's
+ancestor chain) showed chapters render inside `<div role="article">`, a plain container div rather than a blockquote. The
+deliberate decision to keep articles panel-elevated was therefore wrong for
+reading sites: role="article" marks the ENTIRE reading surface there, not a
+feed card. Articles and role="article" now join quotations at the base
+background. The card-feed elevation this sacrifices is cosmetic and minor
+compared to mistinting entire chapters, which is the extension's core use
+case. The nested-quotation elevation rule was also removed: indentation and
+margins already distinguish embedded quotes, and the rule would have retinted
+chapters for authors who wrap entire chapters in quotations. Embedded objects
+that are genuinely sub-surfaces - pre, table, dialog, form, fieldset, notes -
+keep the panel colour.
+
+Also verified during this investigation: the translucent media backing behind
+transparent raster images is NOT a regression - it has existed since the
+initial commit, was already narrowed once for exactly this artifact class
+(SVG/icon exclusions), and is already user-toggleable in options. It protects
+dark-on-transparent artwork (line art, diagrams) from disappearing on dark
+backgrounds; the grey halo behind transparent-margin logos is the accepted
+cost.
