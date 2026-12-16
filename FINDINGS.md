@@ -355,6 +355,9 @@ bounded optimizations, the final measurements are:
   zero cost when pages are quiet. Page-load cost is unaffected because the
   mutation observer only starts at DOMContentLoaded.
 
+These optimizations ship as version 0.1.4 because 0.1.3 had already been
+submitted to AMO when the audit completed.
+
 The remaining DOM/class costs are inherent to the mask-scan candidate
 prefilter, which is required to catch icon insertions; they are bounded per
 batch and small in absolute terms.
