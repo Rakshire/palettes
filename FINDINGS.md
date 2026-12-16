@@ -275,3 +275,17 @@ control is only available later on the manage-version page. The correct manual
 remedy is to open the version's manage page and add/confirm **Firefox for
 Android** compatibility. This affects AMO metadata; local-file installation is
 primarily governed by the `gecko_android` entry inside the signed manifest.
+
+
+## 2026-12-16 — AMO auto-derived Android compatibility for the 0.1.2 upload
+
+Uploading the MV2 0.1.2 package through the unlisted flow produced correct
+compatibility metadata without manual intervention: the Manage Version page
+lists both Firefox 144.0–* and Firefox for Android 144.0–*. The Android row is
+read-only (grayed out, no removal control), apparently because AMO derives it
+directly from the manifest's `browser_specific_settings.gecko_android` entry
+rather than treating it as manually editable metadata. The manual
+compatibility fix contemplated in earlier notes proved unnecessary for this
+upload. The freshly uploaded file initially displays as an unsigned `.zip`
+with "Awaiting Review" status; the signed `.xpi` becomes downloadable after
+automated review/signing completes.
