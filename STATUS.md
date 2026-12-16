@@ -54,7 +54,7 @@ Initial standalone implementation.
 ## Repository state
 
 - Local git repository initialized on branch `main`.
-- No GitHub remote has been created or configured.
+- GitHub remote: `git@github.com:Rakshire/palettes.git` (private repository).
 - Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
   SHA-256 `b76a2ea2c88dff582ea30ae83afb93645f8e5697333a254a20a661a7b5e8f43e`.
   The archive is a local build artifact and is intentionally not committed.
