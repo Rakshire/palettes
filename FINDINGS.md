@@ -282,10 +282,17 @@ primarily governed by the `gecko_android` entry inside the signed manifest.
 Uploading the MV2 0.1.2 package through the unlisted flow produced correct
 compatibility metadata without manual intervention: the Manage Version page
 lists both Firefox 144.0–* and Firefox for Android 144.0–*. The Android row is
-read-only (grayed out, no removal control), apparently because AMO derives it
-directly from the manifest's `browser_specific_settings.gecko_android` entry
-rather than treating it as manually editable metadata. The manual
+read-only (grayed out, no removal control). This is documented Mozilla
+behavior, not broken metadata: since October 2023 the AMO signing pipeline
+derives Firefox for Android min/max compatibility directly from the manifest's
+`browser_specific_settings.gecko_android` entry, and the Extension Workshop
+version-compatibility documentation states that `browser_specific_settings`
+"is also used to populate AMO's compatibility controls" and recommends using
+it as the only compatibility mechanism. The desktop row remains manually
+editable as a legacy per-version override. Version 0.1.0 had no
+`gecko_android` key at all, which is why its compatibility rows were fully
+manual/editable while 0.1.1+ rows are manifest-derived. The manual
 compatibility fix contemplated in earlier notes proved unnecessary for this
 upload. The freshly uploaded file initially displays as an unsigned `.zip`
-with "Awaiting Review" status; the signed `.xpi` becomes downloadable after
-automated review/signing completes.
+with "Awaiting Review" status; the signed `.xpi` became downloadable after
+automated review/signing completed (version 0.1.2 was approved the same day).
