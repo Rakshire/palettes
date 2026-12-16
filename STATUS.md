@@ -81,13 +81,18 @@ Initial standalone implementation.
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
 - Current verified development archive: `dist/palette-themes-0.1.3.xpi`,
-  SHA-256 `82142b24dd438e0899663e1d716a8b8f4b67dec357b8574387714e318398a3fd`.
+  SHA-256 `bc1ceabd293c777b7a7c55eb4bb83485faa893ef07e1fe8b4208bd6a5b232ff9`.
   This 0.1.3 archive is unsigned and must be submitted to Mozilla signing before
   permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
   (approved on AMO with correct Firefox + Firefox for Android 144.0–*
   compatibility) is the current working Android baseline. Archives under
   `dist/` are local build artifacts and intentionally not committed.
-- Test state: 21 static tests and 26 Firefox integration tests passing.
+- Test state: 21 static tests and 27 Firefox integration tests passing.
+- Performance state: mutation-workload benchmarks show zero inline-style
+  overhead and roughly 25 microseconds worst-case cost per heavy mutation
+  batch with all compatibility fixes enabled; zero cost when pages are quiet.
+  See FINDINGS.md for the measurement method and DECISIONS.md for the
+  interaction-trigger tradeoff.
 
 ## Next steps
 

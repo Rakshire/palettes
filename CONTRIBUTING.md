@@ -9,9 +9,10 @@ This project is intentionally small, local-only, and dependency-light.
 - Do not add Dark Reader-style runtime inversion or image filtering.
 - Do not remove page images or CSS background images by default.
 - Do not add runtime element-colour analysis or general DOM walking. The
-  masked-icon compatibility scan is intentionally narrow, debounced, and
-  user-disableable; do not broaden it without documenting the reasons in
-  `DECISIONS.md` and adding performance/image-safety tests.
+  masked-icon compatibility scan and the hit-test overlay occlusion scan are
+  intentionally narrow, bounded, and user-disableable; do not broaden them
+  without documenting the reasons in `DECISIONS.md` and adding
+  performance/image-safety tests.
 - Prefer declarative CSS and small amounts of JavaScript over frameworks or a
   build pipeline.
 - Keep Firefox WebExtension compatibility as the first-class target.

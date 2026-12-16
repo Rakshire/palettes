@@ -511,6 +511,21 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertFalse(tagged)
 
+    def test_inline_style_overlay_is_caught_by_interaction_scan(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-inline-style').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        self.assertEqual(
+            self.driver.execute_script(
+                "return getComputedStyle(document.getElementById('search-overlay')).backgroundColor"
+            ),
+            "rgb(0, 0, 0)",
+        )
+
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()
         panel_bg = self.driver.execute_script(

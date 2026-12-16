@@ -75,6 +75,7 @@
 </head>
 <body>
   <button id="open-overlay-button" type="button">Open search overlay</button>
+  <button id="open-overlay-inline-style" type="button">Open overlay via inline style</button>
   <div id="underlying-results">
     <p class="result-line">Underlying result one</p>
     <p class="result-line">Underlying result two</p>
@@ -107,6 +108,11 @@
       for (const id of ["search-overlay", "empty-scrim", "small-popup"]) {
         document.getElementById(id).classList.toggle("overlay-open");
       }
+    });
+    document.getElementById("open-overlay-inline-style").addEventListener("click", () => {
+      /* Programmatic inline-style opening: produces no class or childList
+       * mutation, so only the interaction-triggered scan can catch it. */
+      document.getElementById("search-overlay").style.display = "block";
     });
   </script>
 </body>

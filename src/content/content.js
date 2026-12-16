@@ -154,7 +154,13 @@
     return false;
   }
 
-  function qualifiesAsOverlaySurface(element, context) {
+  function rectArea(rect) {
+    return Math.max(0, rect.width) * Math.max(0, rect.height);
+  }
+
+  /* Cheap structural qualification, evaluated for every hit-test candidate.
+   * The comparatively expensive media-overlap check runs only for finalists. */
+  function qualifiesCheaplyAsOverlay(element, context) {
     if (!element || element.nodeType !== 1 || !element.isConnected) {
       return false;
     }
@@ -177,21 +183,14 @@
       return false;
     }
     const rect = element.getBoundingClientRect();
-    const area = rect.width * rect.height;
-    if (area <= 0) {
+    if (rectArea(rect) <= 0) {
       return false;
     }
     const coverage = viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) / context.viewportArea;
     if (coverage < OVERLAY_MIN_COVERAGE) {
       return false;
     }
-    if (!overlayHasMeaningfulContent(element)) {
-      return false;
-    }
-    if (overlaysExternalMedia(element, rect, area, context.mediaRects)) {
-      return false;
-    }
-    return true;
+    return overlayHasMeaningfulContent(element);
   }
 
   /* Overlay surfaces are detected by sampling a few viewport points with the
@@ -224,37 +223,54 @@
       }
     }
 
-    const mediaRects = [];
-    try {
-      for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
-        mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
-      }
-    } catch (_error) {
-      mediaRects.length = 0;
-    }
-
+    /* Media rects are snapshotted lazily: most scans find no candidate that
+     * passes the cheap structural checks, so the document-wide media query
+     * would usually be wasted work. */
     const context = {
       viewportWidth,
       viewportHeight,
       viewportArea: viewportWidth * viewportHeight,
-      mediaRects,
+      mediaRects: null,
     };
+    const finalists = [];
     for (const element of candidates) {
-      if (qualifiesAsOverlaySurface(element, context)) {
-        if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
-          element.classList.add(OVERLAY_SURFACE_CLASS);
-        }
-        taggedOverlayElements.add(element);
+      if (qualifiesCheaplyAsOverlay(element, context)) {
+        finalists.push(element);
       } else if (taggedOverlayElements.has(element)) {
         taggedOverlayElements.delete(element);
         element.classList.remove(OVERLAY_SURFACE_CLASS);
       }
     }
+    if (finalists.length > 0) {
+      const mediaRects = [];
+      try {
+        for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
+          mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
+        }
+      } catch (_error) {
+        mediaRects.length = 0;
+      }
+      context.mediaRects = mediaRects;
+      for (const element of finalists) {
+        const rect = element.getBoundingClientRect();
+        if (overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)) {
+          if (taggedOverlayElements.has(element)) {
+            taggedOverlayElements.delete(element);
+            element.classList.remove(OVERLAY_SURFACE_CLASS);
+          }
+          continue;
+        }
+        if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
+          element.classList.add(OVERLAY_SURFACE_CLASS);
+        }
+        taggedOverlayElements.add(element);
+      }
+    }
   }
 
-  /* Throttled rather than debounced: pages with continuous style mutations
-   * (video progress, animations) would otherwise starve the scan forever,
-   * leaving an open overlay unpainted. Each scan is cheap by design. */
+  /* Throttled rather than debounced: pages with continuous mutations would
+   * otherwise starve a debounced scan forever, leaving an open overlay
+   * unpainted. Each scan is cheap by design. */
   function scheduleOverlayScan() {
     if (!overlayFixEnabled || overlayScanTimer) {
       return;
@@ -263,6 +279,31 @@
       overlayScanTimer = 0;
       scanOverlaySurfaces();
     }, 100);
+  }
+
+  const OVERLAY_INTERACTION_SCAN_DELAYS = Object.freeze([120, 450, 1000]);
+
+  /* Overlay interfaces open in response to user actions - tapping a search
+   * box, focusing an input, typing - often asynchronously or with animation.
+   * Interaction-triggered scan bursts replace far costlier observation of
+   * every inline-style mutation on the page. */
+  function scheduleOverlayInteractionScan() {
+    if (!overlayFixEnabled) {
+      return;
+    }
+    for (const delay of OVERLAY_INTERACTION_SCAN_DELAYS) {
+      setTimeout(() => {
+        if (overlayFixEnabled) {
+          scanOverlaySurfaces();
+        }
+      }, delay);
+    }
+  }
+
+  function listenForOverlayInteraction() {
+    for (const type of ["click", "focusin", "input", "keyup"]) {
+      window.addEventListener(type, scheduleOverlayInteractionScan, { capture: true, passive: true });
+    }
   }
 
   function stopActivationObserver() {
@@ -367,7 +408,6 @@
       root.setAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE, "true");
     } else {
       root.removeAttribute(PT.MEDIA_BACKDROP_ATTRIBUTE);
-    root.removeAttribute(STRIP_BG_IMAGES_ATTRIBUTE);
     }
     if (stripBackgroundImages) {
       root.setAttribute(STRIP_BG_IMAGES_ATTRIBUTE, "true");
@@ -558,6 +598,7 @@
     }
     mutationObserver = new MutationObserver((mutations) => {
       let overlayScanNeeded = false;
+      const classMutationTargets = new Set();
       for (const mutation of mutations) {
         if (mutation.type === "childList") {
           overlayScanNeeded = true;
@@ -574,10 +615,14 @@
             maskIconFixEnabled
             && mutation.attributeName === "class"
             && !classChangeOnlyMaskFixes(mutation.oldValue, mutation.target)
-            && elementMayContainScanCandidate(mutation.target)
           ) {
-            scheduleMaskIconScan(mutation.target);
+            classMutationTargets.add(mutation.target);
           }
+        }
+      }
+      for (const target of classMutationTargets) {
+        if (elementMayContainScanCandidate(target)) {
+          scheduleMaskIconScan(target);
         }
       }
       if (overlayScanNeeded) {
@@ -588,7 +633,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class", "style", "hidden"],
+      attributeFilter: ["class", "hidden"],
       attributeOldValue: true,
     });
   }
@@ -644,6 +689,7 @@
     });
   }
 
+  listenForOverlayInteraction();
   scheduleLifecycleWork();
   refresh();
 })();

@@ -394,3 +394,36 @@ image contents. This follows the precedent that bounded, purpose-specific
 compatibility passes are acceptable where a universal declarative rule cannot
 express the distinction, while a general DOM analysis pipeline remains
 out of scope.
+
+
+## 2026-12-16 — interaction-triggered overlay scans after performance measurement
+
+A mutation-workload benchmark (fast message-channel yields so timer latency
+does not hide observer cost) measured the overlay implementation's real
+overhead: attribute mutation processing inflated small mutation tasks by up to
+300-400%, dominated by observation of inline `style` attribute mutations.
+Much of that cost is the browser's own mutation-record machinery and cannot be
+reduced while `style` is observed.
+
+Overlay interfaces almost always open in response to user actions - tapping a
+search box, focusing an input, typing. The implementation therefore dropped
+`style` from the mutation observer's attribute filter and instead listens for
+`click`, `focusin`, `input`, and `keyup` in capture phase, running a small
+burst of scans (120/450/1000 ms) after each interaction. The burst covers
+overlays that open asynchronously or with animation after the user's action.
+Programmatic inline-style-only openings with no user interaction can now be
+missed until the next interaction or structural mutation; this tradeoff is
+accepted because such openings are rare, consent-style popups are themselves
+interaction targets, and class/childList/hidden-driven openings remain fully
+covered.
+
+Additional bounded optimizations from the same pass: media rects are
+snapshotted lazily only when a scan actually produces finalists, class
+mutation targets are deduplicated within each observer batch, and the overlay
+scan loop evaluates each candidate once. Measured result on the benchmark:
+inline-style mutation overhead eliminated entirely, combined workload overhead
+reduced from ~150% to ~50% of a micro-baseline (about 25 microseconds per
+heavy mutation batch worst case, zero cost when pages are quiet). The
+regression suite also caught a real bug introduced during the restructure
+(passing an element instead of its rect to the media-overlap area helper),
+which was fixed before commit.

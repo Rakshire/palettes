@@ -88,13 +88,13 @@ The resulting `.xpi` is written under `dist/`.
 ## Firefox for Android and IronFox
 
 Install a Mozilla-signed `.xpi` through the browser's **Install add-on from
-file** flow. Version 0.1.2 uses Manifest V2, so the static HTTP/HTTPS content
-scripts use install-time access rather than revocable MV3 origin controls. The
-extension's explicit permission list remains small (`storage` and `activeTab`);
-it does not add broad host API permissions. Accept the add/update prompt
-completely. There is no separate **Allow website access** button in this
-version; if that button still appears, the older 0.1.1 build is still installed
-rather than 0.1.2.
+file** flow. Since version 0.1.2 the extension uses Manifest V2, so the static
+HTTP/HTTPS content scripts have install-time access rather than revocable MV3
+origin controls. The extension's explicit permission list remains small
+(`storage` and `activeTab`); it does not add broad host API permissions.
+Accept the add/update prompt completely. There is no separate **Allow website
+access** button in current versions; if that button appears, the superseded
+0.1.1 build is still installed.
 
 The browser-side compatibility floor is declared in the manifest through
 `browser_specific_settings.gecko_android`. AMO's version-management page may

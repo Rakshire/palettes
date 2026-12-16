@@ -252,7 +252,7 @@ class ContentScriptTests(unittest.TestCase):
             '[class*="glyph" i]',
             '[class*="symbol" i]',
             '[role="img"]',
-            'attributeFilter: ["class", "style", "hidden"]',
+            'attributeFilter: ["class", "hidden"]',
         ):
             self.assertIn(token, self.text)
         self.assertNotIn('querySelectorAll("*")', self.text)
@@ -268,8 +268,16 @@ class ContentScriptTests(unittest.TestCase):
             "OVERLAY_MIN_COVERAGE",
             "overlaysExternalMedia",
             "clearOverlayFixes",
+            "listenForOverlayInteraction",
+            "scheduleOverlayInteractionScan",
         ):
             self.assertIn(token, self.text)
+        # Inline-style mutations are deliberately not observed by the page
+        # mutation observer: interaction events are the cheaper trigger for
+        # overlay state changes. (The root-only hydration guard still watches
+        # the root element's own style attribute by design.)
+        self.assertNotIn('attributeFilter: ["class", "style"', self.text)
+        self.assertNotIn('attributeFilter: ["style", "class"', self.text)
         # The scan must stay structural: it may inspect position, size,
         # visibility, and text presence, but never colours or image contents.
         for forbidden in ("getImageData", "drawImage", "backgroundColor", "computedStyle.color"):

@@ -325,3 +325,36 @@ disable toggle, media-overlap protection, and role-based floating panels are
 all covered by browser integration tests (26 passing). Real-device validation
 on Google mobile search is pending the signed 0.1.3 build; the user suspects
 autocomplete overlays generally, which is exactly the class this fix targets.
+
+
+## 2026-12-16 — audit and performance measurements
+
+Repository audit: the only construction residue on disk was the gitignored
+`tmp-review/` screenshot directory (6.7 MB of development captures), superseded
+unsigned xpi archives in `dist/` (0.1.0-0.1.2), and `tests/__pycache__/`; all
+were removed. One source-level residue was found and fixed: a redundant
+misindented `removeAttribute` line in `applyTheme` left over from the
+strip-backgrounds feature (the adjacent if/else fully owns that attribute).
+No dead code, stale exports, debugging leftovers, or TODO markers remain; the
+packaged archive contents are enforced by the static packaging test.
+
+Performance measurement method: a benchmark page interleaving DOM churn,
+inline-style churn, and class churn with fast MessageChannel yields (setTimeout
+yields are clamped to ~4 ms and hide observer cost). Baselines versus the
+installed extension, five runs, medians. Initial finding: the 0.1.3 overlay
+implementation inflated small mutation-task costs by up to 300-400% for
+style/class-heavy work, dominated by observing inline `style` attribute
+mutations. After switching overlay triggers to interaction events and the
+bounded optimizations, the final measurements are:
+
+- inline-style churn: 0% measurable overhead (was +300%),
+- DOM churn: ~17 microseconds per heavy insertion batch,
+- class churn: ~17 microseconds per batch after per-batch deduplication,
+- combined workload: ~50% inflation of a micro-baseline (was ~150%), which
+  amounts to about 25 microseconds worst case per heavy mutation batch and
+  zero cost when pages are quiet. Page-load cost is unaffected because the
+  mutation observer only starts at DOMContentLoaded.
+
+The remaining DOM/class costs are inherent to the mask-scan candidate
+prefilter, which is required to catch icon insertions; they are bounded per
+batch and small in absolute terms.
