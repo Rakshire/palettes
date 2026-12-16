@@ -90,6 +90,25 @@ main {
   margin-left: 28px;
 }
 
+.permission-notice {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ui-warn);
+  border-radius: 10px;
+  background: rgba(255, 216, 117, 0.06);
+  margin: 4px 0 14px 28px;
+  padding: 12px;
+}
+
+.permission-notice h3,
+.permission-notice p {
+  margin: 0;
+}
+
+.permission-notice button {
+  justify-self: start;
+}
+
 .check-row input {
   width: 19px;
   height: 19px;
@@ -312,4 +331,8 @@ button.danger:hover {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
 }

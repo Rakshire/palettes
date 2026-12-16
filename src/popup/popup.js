@@ -8,6 +8,8 @@
     enabled: document.getElementById("enabledToggle"),
     mediaBackdrop: document.getElementById("mediaBackdropToggle"),
     stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
+    websiteAccessCard: document.getElementById("websiteAccessCard"),
+    websiteAccessButton: document.getElementById("websiteAccessButton"),
     themeSelect: document.getElementById("themeSelect"),
     currentHost: document.getElementById("currentHost"),
     siteToggle: document.getElementById("siteToggle"),
@@ -18,9 +20,38 @@
 
   let currentHostname = "";
   let currentSettings = null;
+  let websiteAccessCheckSequence = 0;
 
   function setStatus(message) {
     elements.status.textContent = message || "";
+  }
+
+  async function refreshWebsiteAccess() {
+    const sequence = ++websiteAccessCheckSequence;
+    try {
+      const granted = await PT.hasWebsiteAccess();
+      if (sequence === websiteAccessCheckSequence) {
+        elements.websiteAccessCard.hidden = granted;
+      }
+    } catch (_error) {
+      if (sequence === websiteAccessCheckSequence) {
+        elements.websiteAccessCard.hidden = true;
+      }
+    }
+  }
+
+  async function grantWebsiteAccess() {
+    elements.websiteAccessButton.disabled = true;
+    try {
+      const granted = await PT.requestWebsiteAccess();
+      setStatus(granted
+        ? "Website access granted. Reload open pages to apply the theme."
+        : "Website access was not granted.");
+    } catch (error) {
+      setStatus(`Could not request website access: ${error.message}`);
+    }
+    elements.websiteAccessButton.disabled = false;
+    refreshWebsiteAccess();
   }
 
   async function activeTabHostname() {
@@ -139,6 +170,10 @@
     toggleCurrentSite().catch((error) => setStatus(`Could not update site: ${error.message}`));
   });
 
+  elements.websiteAccessButton.addEventListener("click", () => {
+    grantWebsiteAccess();
+  });
+
   elements.openOptions.addEventListener("click", () => {
     browser.runtime.openOptionsPage();
     window.close();
@@ -154,6 +189,14 @@
     }
   });
 
+  if (browser.permissions && browser.permissions.onAdded) {
+    browser.permissions.onAdded.addListener(refreshWebsiteAccess);
+  }
+  if (browser.permissions && browser.permissions.onRemoved) {
+    browser.permissions.onRemoved.addListener(refreshWebsiteAccess);
+  }
+
+  refreshWebsiteAccess();
   activeTabHostname().then((hostname) => {
     currentHostname = hostname;
     if (currentSettings) {

@@ -162,3 +162,11 @@ button:disabled {
 .status:not(:empty) {
   min-height: 1em;
 }
+
+.access-card {
+  border-color: var(--ui-accent);
+}
+
+[hidden] {
+  display: none !important;
+}

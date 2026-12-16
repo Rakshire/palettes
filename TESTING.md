@@ -10,7 +10,7 @@ python3 -m unittest tests.test_static -v
 
 They cover:
 
-- manifest validity and permission hygiene;
+- manifest validity, Android compatibility metadata, and permission hygiene;
 - presence of the six source palettes;
 - hex-color validation expectations;
 - local-only guarantees (no network APIs/endpoints in extension code);
@@ -72,7 +72,9 @@ install the packaged extension, and assert:
 - classed transparent media-overlay buttons remain transparent while native
   classless buttons still receive a visible themed surface;
 - the options editor can save a custom theme through the actual UI and the
-  popup lists/selects it.
+  popup lists/selects it;
+- removing the MV3 content-script host permission prevents activation, while
+  the popup and options page expose the runtime website-access recovery action.
 
 ## Manual test matrix
 
@@ -87,6 +89,9 @@ Before public release, manually test at least:
 7. A site using CSS-masked interface icons (Wikipedia is a useful example).
 8. A site excluded through the popup.
 9. A custom light theme and a custom dark theme.
+10. Firefox for Android/IronFox after installing from a local signed file:
+    verify whether website access was granted at install time, use the popup or
+    options recovery action if not, then reload and open new pages.
 
 Record results in `FINDINGS.md`, especially any site classes that remain
 unreadable because they use opaque background images behind text.

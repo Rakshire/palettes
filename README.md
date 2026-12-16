@@ -25,11 +25,15 @@ custom properties selected by the user.
 - Reload-resistant activation: bounded root guards reapply theme variables when
   site hydration/startup code removes them.
 - CSS mask-icon compatibility: icons drawn with masks keep palette-colored ink
-- Optional stripping of decorative CSS background images for older light-themed sites
-- Overlay-safe control handling: transparent media click-capture buttons are
-  not painted into opaque rectangles.
   through a tiny bounded, user-disableable compatibility scan. The scan checks
   masks only; it does not inspect colours or image pixels.
+- Optional stripping of decorative CSS background images for older light-themed
+  sites.
+- Overlay-safe control handling: transparent media click-capture buttons are
+  not painted into opaque rectangles.
+- Manifest V3 website-access recovery: if Android/Firefox does not persist the
+  content-script host permission, the popup and options page expose an explicit
+  user action to grant it again.
 - No network calls, telemetry, analytics, donation links, AI integrations, or
   remote assets.
 - No build step required for development; the extension is plain WebExtensions
@@ -38,9 +42,8 @@ custom properties selected by the user.
 ## Project status
 
 Early implementation. See `STATUS.md` for the current state and next steps.
-The initial target is Firefox Desktop 144+ because Firefox 144 added support
-for declaring the cascade origin of statically injected content CSS. Older
-versions may still work with reduced cascade priority.
+The target is Firefox and Firefox for Android 144+ because Firefox 144 added
+support for declaring the cascade origin of statically injected content CSS.
 
 ## Development layout
 
@@ -76,6 +79,19 @@ python3 tools/build_xpi.py
 ```
 
 The resulting `.xpi` is written under `dist/`.
+
+## Firefox for Android and IronFox
+
+Install a Mozilla-signed `.xpi` through the browser's **Install add-on from
+file** flow. Manifest V3 requires a persistent website-access grant before
+static content scripts can run automatically. Local-file installation or a
+hardened fork may complete without that grant.
+
+If themes only appear after opening the extension or changing themes, open the
+Palette Themes popup or settings page and choose **Allow website access**, then
+reload already-open pages. This permission allows the existing local content
+script to run on websites; it does not add networking, telemetry, or remote
+communication.
 
 ## License
 

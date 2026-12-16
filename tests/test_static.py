@@ -27,6 +27,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest["manifest_version"], 3)
         self.assertNotIn("background", manifest)
         self.assertEqual(sorted(manifest["permissions"]), ["activeTab", "storage"])
+        self.assertEqual(manifest["optional_host_permissions"], ["http://*/*", "https://*/*"])
         self.assertEqual(manifest["browser_specific_settings"]["gecko"]["data_collection_permissions"]["required"], ["none"])
 
     def test_content_script_is_early_declarative_and_user_origin(self):
@@ -44,6 +45,11 @@ class ManifestTests(unittest.TestCase):
         text = json.dumps(self.manifest)
         for forbidden in ("webRequest", "cookies", "proxy", "nativeMessaging", "scripting", "unlimitedStorage"):
             self.assertNotIn(forbidden, text)
+
+    def test_android_compatibility_floor_is_explicit(self):
+        android = self.manifest["browser_specific_settings"]["gecko_android"]
+        self.assertEqual(android["strict_min_version"], "144.0")
+        self.assertNotIn("id", android)
 
 
 class StandaloneAuditTests(unittest.TestCase):
@@ -106,6 +112,30 @@ class ThemeDataTests(unittest.TestCase):
     def test_contrast_helpers_are_shared_not_duplicated(self):
         for name in ("normalizeHex", "contrastRatio", "bestTextColor", "deriveColors", "variablesForTheme"):
             self.assertIn(f"function {name}", self.text)
+
+
+class PermissionRecoveryTests(unittest.TestCase):
+    def test_shared_permission_helpers_cover_the_content_script_origins(self):
+        text = (SRC / "shared" / "themes.js").read_text(encoding="utf-8")
+        self.assertIn('WEBSITE_ACCESS_ORIGINS = Object.freeze(["http://*/*", "https://*/*"])', text)
+        self.assertIn("function hasWebsiteAccess", text)
+        self.assertIn("function requestWebsiteAccess", text)
+        self.assertIn("permissions.contains", text)
+        self.assertIn("permissions.request", text)
+
+    def test_popup_and_options_expose_user_action_permission_recovery(self):
+        popup_html = (SRC / "popup" / "popup.html").read_text(encoding="utf-8")
+        popup_js = (SRC / "popup" / "popup.js").read_text(encoding="utf-8")
+        options_html = (SRC / "options" / "options.html").read_text(encoding="utf-8")
+        options_js = (SRC / "options" / "options.js").read_text(encoding="utf-8")
+        for html, element_id in ((popup_html, "websiteAccessCard"), (options_html, "websiteAccessNotice")):
+            self.assertIn(element_id, html)
+            self.assertIn("websiteAccessButton", html)
+            self.assertIn("Allow website access", html)
+        for script in (popup_js, options_js):
+            self.assertIn("PT.hasWebsiteAccess", script)
+            self.assertIn("PT.requestWebsiteAccess", script)
+            self.assertIn('addEventListener("click"', script)
 
 
 class ContentCssTests(unittest.TestCase):

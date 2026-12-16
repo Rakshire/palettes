@@ -1,6 +1,6 @@
 # Palette Themes — specification
 
-Date: 2026-12-13
+Date: 2026-12-16
 
 ## Purpose
 
@@ -44,6 +44,11 @@ the user-facing reference. The extension must not depend on an earlier skins pro
     scan may detect actual masks on likely icon elements. This scan must be
     user-toggleable, must not inspect colours or image pixels, and must not
     become a general DOM restyling pipeline.
+13. If the browser has not granted the MV3 content-script host permission,
+    the popup and options page must explain the problem and provide a user-action
+    runtime permission request. This is especially important for Android and
+    local-file installation flows where install-time permission prompts may be
+    bypassed or altered.
 
 ### Image and media safety
 
@@ -88,8 +93,10 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 
 ### Compatibility and known limits
 
-1. Firefox Desktop is the initial target. Firefox 144+ is preferred because it
-   supports `css_origin` in manifest content scripts.
+1. Firefox Desktop and Firefox-compatible Android browsers are targets.
+   Firefox 144+ is required because it supports `css_origin` in manifest
+   content scripts; the manifest declares this floor for both `gecko` and
+   `gecko_android`.
 2. HTTP/HTTPS pages are in scope. Browser-internal pages and restricted pages
    cannot be themed by WebExtensions.
 3. Closed shadow DOM cannot be styled by a normal content script. Open shadow
@@ -97,8 +104,9 @@ the user-facing reference. The extension must not depend on an earlier skins pro
    walking beyond the bounded compatibility passes and violate the performance
    goals.
 4. Pages that use opaque light background images behind text may still be hard
-   to read. The extension preserves those images rather than deleting content;
-   a future opt-in compatibility mode may address this trade-off.
+   to read. The extension preserves those images by default rather than
+   deleting content; the user-controlled Strip CSS backgrounds compatibility
+   mode is the deliberate escape hatch.
 
 ## Non-goals for v1
 

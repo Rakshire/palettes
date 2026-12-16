@@ -194,3 +194,43 @@ remaining behind white themed text. Because blanket background removal can
 delete content, the extension now has an opt-in Strip CSS backgrounds mode in
 the popup/options. When enabled, non-media elements have CSS background images
 removed while real image elements remain untouched. The mode is off by default.
+
+## 2026-12-16 — Android MV3 host permission loss reproduces the activation symptom
+
+The user reported that the signed extension installed successfully from a local
+file in IronFox for Android, but themes did not apply automatically to newly
+opened or refreshed pages. Interacting with the extension/theme selector made
+the current page appear to recover. The same behavior appeared in Android's
+desktop-site mode, pointing to Android extension permission behavior rather
+than the earlier desktop hydration bug.
+
+Relevant platform facts:
+
+- Since Firefox's MV3 host-permission changes, content scripts execute only
+  when the extension has a granted host permission for the page origin.
+- Static `content_scripts` match patterns count as host-permission requests,
+  but those grants are optional/revocable in MV3.
+- Firefox for Android has historically had MV3 cases where content scripts did
+  not run until the add-on popup/menu was opened; Mozilla's Android permission
+  UI and runtime permission support were only completed around Firefox 128.
+- Installing a signed local `.xpi` can bypass or alter the normal install-time
+  permission flow, especially in a hardened fork such as IronFox.
+- `activeTab` is temporary invocation access. It can make the current tab seem
+  to wake up when the popup is opened without granting persistent access for
+  future pages.
+
+A controlled desktop Firefox 161 probe reproduced the mechanism exactly:
+
+1. The extension initially had `http://*/*` and `https://*/*` in
+   `browser.permissions.getAll().origins` and activated normally.
+2. Removing those two origins through `browser.permissions.remove` made a
+   fresh fixture page remain completely inactive, even though the extension
+   and storage were still installed.
+3. Opening the popup/options then exposed the new recovery UI because
+   `browser.permissions.contains` correctly reported the missing grant.
+
+The browser-level `permissions.request` prompt cannot be meaningfully accepted
+from headless Selenium, so the automated regression stops before approving the
+prompt. It does verify that missing host permission produces the reported
+no-activation state and that both recovery surfaces appear. Manual Android
+verification is still required after signing/installing version 0.1.1.

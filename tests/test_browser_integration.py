@@ -48,7 +48,8 @@ class FirefoxIntegrationTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        cls.xpi = next((ROOT / "dist").glob("palette-themes-*.xpi")).resolve()
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        cls.xpi = (ROOT / "dist" / f"palette-themes-{manifest['version']}.xpi").resolve()
 
         handler = functools.partial(QuietFixtureHandler, directory=str(FIXTURE_ROOT))
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -707,6 +708,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertEqual(len(self.driver.find_elements(By.CSS_SELECTOR, ".color-row input[type='text']")), 15)
         self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
         self.assertTrue(self.driver.find_element(By.ID, "maskIconFixToggle").is_selected())
+        self.assertFalse(self.driver.find_element(By.ID, "websiteAccessNotice").is_displayed())
         self.assertIn("True Black", self.driver.find_element(By.ID, "activeThemeSelect").text)
 
         self.open_extension_page("src/popup/popup.html")
@@ -715,7 +717,129 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertTrue(self.driver.find_element(By.ID, "enabledToggle").is_selected())
         self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
+        self.assertFalse(self.driver.find_element(By.ID, "websiteAccessCard").is_displayed())
         self.assertIn("True Black", self.driver.find_element(By.ID, "themeSelect").text)
+
+
+@unittest.skipIf(webdriver is None, "selenium is not installed")
+class FirefoxPermissionIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run(
+            ["python3", "tools/build_xpi.py"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        cls.xpi = (ROOT / "dist" / f"palette-themes-{manifest['version']}.xpi").resolve()
+
+        handler = functools.partial(QuietFixtureHandler, directory=str(FIXTURE_ROOT))
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        cls.port = cls.server.server_address[1]
+        cls.server_thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.server_thread.start()
+
+        cls.internal_uuid = str(uuid.uuid4())
+        options = Options()
+        options.add_argument("-headless")
+        options.set_preference(
+            "extensions.webextensions.uuids",
+            json.dumps({GECKO_ID: cls.internal_uuid}),
+        )
+        service = Service(service_args=["--allow-system-access"])
+        cls.driver = webdriver.Firefox(options=options, service=service)
+        cls.driver.install_web_extension(str(cls.xpi), permanent=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, "driver"):
+            cls.driver.quit()
+        if hasattr(cls, "server"):
+            cls.server.shutdown()
+            cls.server.server_close()
+            cls.server_thread.join(timeout=5)
+
+    def extension_url(self, path):
+        return f"moz-extension://{self.internal_uuid}/{path}"
+
+    def open_extension_page(self, path):
+        self.driver.get(self.extension_url(path))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+
+    def run_extension_async(self, javascript):
+        self.open_extension_page("src/options/options.html")
+        return self.driver.execute_async_script(
+            """
+            const done = arguments[arguments.length - 1];
+            (async () => {
+              try {
+                const result = await (async () => {
+                  %s
+                })();
+                done({ ok: true, result: result === undefined ? null : result });
+              } catch (error) {
+                done({ ok: false, error: String(error && error.message ? error.message : error) });
+              }
+            })();
+            """
+            % javascript
+        )
+
+    def open_fixture(self, query=""):
+        suffix = f"?{query}" if query else ""
+        self.driver.get(f"http://127.0.0.1:{self.port}/index.html{suffix}")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+
+    def test_missing_mv3_host_permission_blocks_activation_and_recovery_ui_is_offered(self):
+        self.open_fixture()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.documentElement.hasAttribute('data-palette-themes-active')"
+            )
+        )
+
+        removed = self.run_extension_async(
+            'return await browser.permissions.remove({ origins: ["http://*/*", "https://*/*"] });'
+        )
+        self.assertTrue(removed.get("ok"), removed.get("error"))
+        self.assertTrue(removed["result"])
+        contains = self.run_extension_async(
+            'return await browser.permissions.contains({ origins: ["http://*/*", "https://*/*"] });'
+        )
+        self.assertTrue(contains.get("ok"), contains.get("error"))
+        self.assertFalse(contains["result"])
+
+        self.open_fixture("host-permission-removed")
+        time.sleep(0.8)
+        self.assertFalse(
+            self.driver.execute_script(
+                "return document.documentElement.hasAttribute('data-palette-themes-active')"
+            )
+        )
+
+        self.open_extension_page("src/popup/popup.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.find_element(By.ID, "websiteAccessCard").is_displayed()
+        )
+        self.assertIn(
+            "Allow website access",
+            self.driver.find_element(By.ID, "websiteAccessCard").text,
+        )
+
+        self.open_extension_page("src/options/options.html")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.find_element(By.ID, "websiteAccessNotice").is_displayed()
+        )
+        self.assertIn(
+            "Allow website access",
+            self.driver.find_element(By.ID, "websiteAccessNotice").text,
+        )
 
 
 if __name__ == "__main__":

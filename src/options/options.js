@@ -8,6 +8,9 @@
     mediaBackdrop: document.getElementById("mediaBackdropToggle"),
     maskIconFix: document.getElementById("maskIconFixToggle"),
     stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
+    websiteAccessNotice: document.getElementById("websiteAccessNotice"),
+    websiteAccessButton: document.getElementById("websiteAccessButton"),
+    websiteAccessStatus: document.getElementById("websiteAccessStatus"),
     activeTheme: document.getElementById("activeThemeSelect"),
     addExclusionForm: document.getElementById("addExclusionForm"),
     exclusionInput: document.getElementById("exclusionInput"),
@@ -28,10 +31,43 @@
   let settings = null;
   let editorDirty = false;
   let loadedSourceId = "";
+  let websiteAccessCheckSequence = 0;
 
   function setEditorStatus(message, isError = false) {
     elements.editorStatus.textContent = message || "";
     elements.editorStatus.classList.toggle("error", Boolean(message && isError));
+  }
+
+  function setWebsiteAccessStatus(message) {
+    elements.websiteAccessStatus.textContent = message || "";
+  }
+
+  async function refreshWebsiteAccess() {
+    const sequence = ++websiteAccessCheckSequence;
+    try {
+      const granted = await PT.hasWebsiteAccess();
+      if (sequence === websiteAccessCheckSequence) {
+        elements.websiteAccessNotice.hidden = granted;
+      }
+    } catch (_error) {
+      if (sequence === websiteAccessCheckSequence) {
+        elements.websiteAccessNotice.hidden = true;
+      }
+    }
+  }
+
+  async function grantWebsiteAccess() {
+    elements.websiteAccessButton.disabled = true;
+    try {
+      const granted = await PT.requestWebsiteAccess();
+      setWebsiteAccessStatus(granted
+        ? "Website access granted. Reload open pages to apply the theme."
+        : "Website access was not granted.");
+    } catch (error) {
+      setWebsiteAccessStatus(`Could not request website access: ${error.message}`);
+    }
+    elements.websiteAccessButton.disabled = false;
+    refreshWebsiteAccess();
   }
 
   function formatRatio(value) {
@@ -309,6 +345,10 @@
     await browser.storage.local.set({ stripBackgroundImages: elements.stripBackgroundImages.checked });
   });
 
+  elements.websiteAccessButton.addEventListener("click", () => {
+    grantWebsiteAccess();
+  });
+
   elements.activeTheme.addEventListener("change", async () => {
     await browser.storage.local.set({ selectedThemeId: elements.activeTheme.value });
   });
@@ -460,7 +500,15 @@
     refresh().catch((error) => setEditorStatus(`Could not refresh settings: ${error.message}`, true));
   });
 
+  if (browser.permissions && browser.permissions.onAdded) {
+    browser.permissions.onAdded.addListener(refreshWebsiteAccess);
+  }
+  if (browser.permissions && browser.permissions.onRemoved) {
+    browser.permissions.onRemoved.addListener(refreshWebsiteAccess);
+  }
+
   buildPaletteEditor();
+  refreshWebsiteAccess();
   refresh({ reloadEditor: true }).catch((error) => {
     setEditorStatus(`Could not load settings: ${error.message}`, true);
   });

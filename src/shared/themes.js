@@ -7,6 +7,7 @@
   const ACTIVE_ATTRIBUTE = "data-palette-themes-active";
   const MEDIA_BACKDROP_ATTRIBUTE = "data-palette-themes-media-backdrop";
   const STORAGE_VERSION = 1;
+  const WEBSITE_ACCESS_ORIGINS = Object.freeze(["http://*/*", "https://*/*"]);
 
   const PALETTE_KEYS = Object.freeze([
     "bg",
@@ -520,6 +521,29 @@
     return sanitizeSettings(raw);
   }
 
+  function permissionsApi() {
+    if (!root.browser || !root.browser.permissions) {
+      return null;
+    }
+    return root.browser.permissions;
+  }
+
+  async function hasWebsiteAccess() {
+    const permissions = permissionsApi();
+    if (!permissions || typeof permissions.contains !== "function") {
+      throw new Error("browser.permissions is unavailable");
+    }
+    return permissions.contains({ origins: [...WEBSITE_ACCESS_ORIGINS] });
+  }
+
+  async function requestWebsiteAccess() {
+    const permissions = permissionsApi();
+    if (!permissions || typeof permissions.request !== "function") {
+      throw new Error("browser.permissions is unavailable");
+    }
+    return permissions.request({ origins: [...WEBSITE_ACCESS_ORIGINS] });
+  }
+
   function paletteCompletenessReport(theme) {
     const result = normalizePalette(theme && theme.colors);
     if (!result.ok) {
@@ -545,6 +569,7 @@
     ACTIVE_ATTRIBUTE,
     MEDIA_BACKDROP_ATTRIBUTE,
     STORAGE_VERSION,
+    WEBSITE_ACCESS_ORIGINS,
     PALETTE_KEYS,
     PALETTE_LABELS,
     BUILTIN_THEME_ORDER,
@@ -569,6 +594,8 @@
     listThemes,
     createCustomThemeId,
     loadSettings,
+    hasWebsiteAccess,
+    requestWebsiteAccess,
     paletteCompletenessReport,
   });
 })(globalThis);

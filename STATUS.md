@@ -1,6 +1,6 @@
 # Palette Themes — current status
 
-Last updated: 2026-12-13
+Last updated: 2026-12-16
 
 ## Current phase
 
@@ -31,8 +31,8 @@ Initial standalone implementation.
   debounced, user-disableable compatibility scan that checks masks only and
   never inspects colours or image pixels.
 - Added static guardrails keeping that scan bounded.
-- Static tests: 16 passing.
-- Firefox integration tests: 20 passing.
+- Static tests: 19 passing.
+- Firefox integration tests: 21 passing.
 - Real-site smoke checks: Wikipedia and MDN themed readably; Wikipedia's
   masked toolbar icons were initially invisible and are now visible after the
   compatibility fix. `example.com` DNS resolution failed environmentally during
@@ -50,20 +50,39 @@ Initial standalone implementation.
 - Navigation/sidebar chrome now keeps an opaque theme background so underlying
   fixed/mobile layers cannot show through as duplicate graphics; this
   resolved the duplicated logo.
+- Added opt-in CSS background stripping for legacy sites whose decorative
+  background images conflict with recolored text; real `<img>` content remains
+  untouched.
+- Diagnosed the Android/IronFox activation recurrence as missing persistent
+  MV3 host permission rather than the earlier hydration bug. Version 0.1.1 adds
+  popup/options website-access recovery through a user-action permission
+  prompt and declares an explicit `gecko_android` Firefox 144 floor.
 
 ## Repository state
 
 - Local git repository initialized on branch `main`.
 - GitHub remote: `git@github.com:Rakshire/palettes.git` (private repository).
-- Final verified development archive: `dist/palette-themes-0.1.0.xpi`,
-  SHA-256 `b76a2ea2c88dff582ea30ae83afb93645f8e5697333a254a20a661a7b5e8f43e`.
-  The archive is a local build artifact and is intentionally not committed.
+- Mozilla unlisted/self-distribution signing was completed for version 0.1.0.
+  The signed 0.1.0 file downloaded by the user was
+  `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
+  `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
+- Current verified development archive: `dist/palette-themes-0.1.1.xpi`,
+  SHA-256 `80381758876bbe21dd82c9e02d7967de274dd897aee557bad46c997c070de495`.
+  This 0.1.1 archive is unsigned and must be submitted to Mozilla signing before
+  permanent installation in normal Firefox/IronFox. Archives under `dist/` are
+  local build artifacts and intentionally not committed.
 
 ## Next steps
 
-1. Manually test the temporary add-on in the user's normal Firefox profile.
-2. Consider a wider real-site compatibility pass before public release.
-3. Only after the user asks, create a public GitHub repository.
+1. Submit `dist/palette-themes-0.1.1.xpi` through the same Mozilla unlisted
+   signing flow, then install the signed 0.1.1 file on Android/IronFox.
+2. On Android, if themes do not activate automatically, open the Palette Themes
+   popup or settings and use **Allow website access**, then reload open pages.
+   Record whether this resolves the issue in `FINDINGS.md`.
+3. Continue manual desktop-site compatibility testing and consider a wider
+   real-site pass before any public release.
+4. Decide whether the private GitHub repository should eventually become public;
+   do not make it public without explicit user approval.
 
 ## Verification commands
 

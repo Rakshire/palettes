@@ -264,3 +264,40 @@ remaining behind white themed text. Because blanket background removal can
 delete content, the extension now has an opt-in Strip CSS backgrounds mode in
 the popup/options. When enabled, non-media elements have CSS background images
 removed while real image elements remain untouched. The mode is off by default.
+
+## 2026-12-16 — user-recoverable MV3 website access for Android
+
+Android testing in IronFox exposed a different version of the earlier
+"only applies after changing themes" symptom. The cause is not the desktop
+hydration guard regressing. In Manifest V3, Firefox treats content-script host
+access as a revocable permission. A signed local-file installation on Android
+can complete without a persistent host-access grant, especially when the
+normal install prompt is bypassed or altered by a fork. Opening the extension
+popup can temporarily invoke `activeTab` access for the current tab, which
+makes the extension appear to wake up only after interacting with it; new
+pages and refreshes still lack the persistent content-script grant.
+
+The extension now detects whether both content-script origins (`http://*/*`
+and `https://*/*`) are granted and, if not, exposes an explicit **Allow
+website access** action in both the popup and options page. The action calls
+`browser.permissions.request` from a real user click. Users are told to reload
+already-open pages after granting access.
+
+This approach was chosen instead of:
+
+- switching back to Manifest V2, which would alter the extension's platform
+  baseline merely to work around a permission UX problem;
+- adding a background worker or programmatic reinjection, either of which
+  would increase complexity and runtime cost;
+- using Firefox's internal/test-oriented `granted_host_permissions` key, which
+  is not appropriate for a production self-distributed extension and would
+  bypass user control.
+
+No additional host scope is being requested beyond the origins already present
+in the static `content_scripts` match patterns. Firefox treats those MV3
+content-script matches as optional/revocable host permissions. The same two
+origins are also declared in `optional_host_permissions` so the runtime recovery
+request is explicit and robust across Firefox/AMO permission handling; this is
+not a broadening beyond the existing content-script scope. The manifest now
+also declares an explicit `gecko_android` minimum of Firefox 144, matching the
+desktop floor imposed by user-origin declarative CSS support.
