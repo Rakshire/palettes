@@ -427,6 +427,97 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertIn(result["ownBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
         self.assertIn(result["pseudoBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
 
+    def open_overlay_fixture(self):
+        self.driver.get(self.fixture_url("overlay.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+
+    def test_overlay_surfaces_occlude_underlying_content(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-button').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        result = self.driver.execute_script(
+            """
+            return {
+              overlayBg: getComputedStyle(document.getElementById('search-overlay')).backgroundColor,
+              scrimBg: getComputedStyle(document.getElementById('empty-scrim')).backgroundColor,
+              scrimTagged: document.getElementById('empty-scrim').classList.contains('palette-themes-overlay-surface'),
+              smallBg: getComputedStyle(document.getElementById('small-popup')).backgroundColor,
+              smallTagged: document.getElementById('small-popup').classList.contains('palette-themes-overlay-surface'),
+            };
+            """
+        )
+        self.assertEqual(result["overlayBg"], "rgb(0, 0, 0)")
+        self.assertIn(result["scrimBg"], {"transparent", "rgba(0, 0, 0, 0)"})
+        self.assertFalse(result["scrimTagged"])
+        self.assertIn(result["smallBg"], {"transparent", "rgba(0, 0, 0, 0)"})
+        self.assertFalse(result["smallTagged"])
+
+    def test_overlay_surface_is_untagged_when_overlay_closes(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-button').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        self.driver.execute_script("document.getElementById('search-overlay').classList.remove('overlay-open')")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return !document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+
+    def test_overlay_fix_can_be_disabled(self):
+        self.set_extension_storage({"overlayFix": False})
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-button').click()")
+        time.sleep(1.2)
+        result = self.driver.execute_script(
+            """
+            return {
+              tagged: document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface'),
+              bg: getComputedStyle(document.getElementById('search-overlay')).backgroundColor,
+            };
+            """
+        )
+        self.assertFalse(result["tagged"])
+        self.assertIn(result["bg"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_overlay_scan_protects_media_covering_layers(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script(
+            """
+            const video = document.createElement('video');
+            video.id = 'big-video';
+            video.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:50;';
+            document.body.append(video);
+            const overlay = document.createElement('div');
+            overlay.id = 'media-cover-overlay';
+            overlay.textContent = 'Video title and playback controls overlay text';
+            overlay.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:60;color:#111111;';
+            document.body.append(overlay);
+            """
+        )
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('media-cover-overlay').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(tagged)
+
+    def test_floating_role_surfaces_receive_panel_background(self):
+        self.open_overlay_fixture()
+        panel_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('role-listbox-panel')).backgroundColor"
+        )
+        self.assertEqual(panel_bg, "rgb(13, 13, 13)")
+
     def test_global_disable_leaves_page_unthemed(self):
         self.set_extension_storage({"enabled": False})
         self.open_fixture()

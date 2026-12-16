@@ -49,6 +49,17 @@ the user-facing reference. The extension must not depend on an earlier skins pro
     Android's incomplete Manifest V3 runtime host-permission flow for its core
     activation path, and it must not add broad host API permissions beyond the
     access already inherent in the static content-script declaration.
+14. Large overlay interfaces (full-screen search/suggestion layers, autocomplete
+    sheets, modal surfaces) rely on opaque backgrounds to occlude the page
+    beneath them. Because the universal transparent-surface reset removes that
+    occlusion, a bounded hit-test-based compatibility scan may tag large
+    positioned content-bearing overlay layers so they receive the opaque theme
+    background. This scan must be user-toggleable, must use structural checks
+    only (position, size, visibility, text presence), must never inspect
+    colours or image pixels, must skip layers overlapping external media, and
+    must not become a general DOM restyling pipeline. Smaller floating panels
+    with menu/listbox/tooltip/popover semantics receive opaque panel surfaces
+    declaratively.
 
 ### Image and media safety
 
@@ -77,9 +88,11 @@ the user-facing reference. The extension must not depend on an earlier skins pro
    page-authored rules predictably.
 4. Keep runtime work bounded and small. Do not walk the DOM to restyle nodes
    or inspect colours. The permitted exceptions are the debounced masked-icon
-   compatibility scan described above and a root-only mutation guard that
-   reapplies extension variables when page hydration removes them. Neither
-   inspects element colours.
+   compatibility scan described above, the throttled hit-test overlay
+   occlusion scan described above (it samples a few viewport points through
+   the browser's own hit-testing instead of walking the DOM), and a root-only
+   mutation guard that reapplies extension variables when page hydration
+   removes them. None of them inspects element colours.
 5. No build step should be required to run the extension.
 
 ### Standalone / privacy

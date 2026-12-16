@@ -117,6 +117,11 @@ class ThemeDataTests(unittest.TestCase):
         for name in ("normalizeHex", "contrastRatio", "bestTextColor", "deriveColors", "variablesForTheme"):
             self.assertIn(f"function {name}", self.text)
 
+    def test_compatibility_fixes_default_on_and_merge_forward(self):
+        self.assertIn("maskIconFix: true", self.text)
+        self.assertIn("overlayFix: true", self.text)
+        self.assertIn('overlayFix: typeof source.overlayFix === "boolean" ? source.overlayFix : true', self.text)
+
 
 class PermissionModelTests(unittest.TestCase):
     def test_content_script_hosts_are_fixed_not_optional_runtime_grants(self):
@@ -247,11 +252,26 @@ class ContentScriptTests(unittest.TestCase):
             '[class*="glyph" i]',
             '[class*="symbol" i]',
             '[role="img"]',
-            'attributeFilter: ["class"]',
+            'attributeFilter: ["class", "style", "hidden"]',
         ):
             self.assertIn(token, self.text)
         self.assertNotIn('querySelectorAll("*")', self.text)
         self.assertNotIn("querySelectorAll('*')", self.text)
+        for forbidden in ("getImageData", "drawImage", "backgroundColor", "computedStyle.color"):
+            self.assertNotIn(forbidden, self.text)
+
+    def test_overlay_scan_is_bounded_structural_and_user_controllable(self):
+        for token in (
+            "overlayFix",
+            "elementsFromPoint",
+            "palette-themes-overlay-surface",
+            "OVERLAY_MIN_COVERAGE",
+            "overlaysExternalMedia",
+            "clearOverlayFixes",
+        ):
+            self.assertIn(token, self.text)
+        # The scan must stay structural: it may inspect position, size,
+        # visibility, and text presence, but never colours or image contents.
         for forbidden in ("getImageData", "drawImage", "backgroundColor", "computedStyle.color"):
             self.assertNotIn(forbidden, self.text)
 

@@ -173,6 +173,7 @@
     enabled: true,
     mediaBackdrop: true,
     maskIconFix: true,
+    overlayFix: true,
     stripBackgroundImages: false,
     selectedThemeId: "builtin:true-black",
     customThemes: Object.freeze({}),
@@ -447,6 +448,7 @@
       enabled: typeof source.enabled === "boolean" ? source.enabled : true,
       mediaBackdrop: typeof source.mediaBackdrop === "boolean" ? source.mediaBackdrop : true,
       maskIconFix: typeof source.maskIconFix === "boolean" ? source.maskIconFix : true,
+      overlayFix: typeof source.overlayFix === "boolean" ? source.overlayFix : true,
       stripBackgroundImages: typeof source.stripBackgroundImages === "boolean" ? source.stripBackgroundImages : false,
       selectedThemeId: typeof source.selectedThemeId === "string"
         ? source.selectedThemeId

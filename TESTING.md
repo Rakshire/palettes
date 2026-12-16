@@ -75,7 +75,11 @@ install the packaged extension, and assert:
   popup lists/selects it;
 - the Manifest V2 static content scripts activate without depending on
   optional host grants or broad host API permissions, and no obsolete MV3
-  runtime recovery UI remains.
+  runtime recovery UI remains;
+- full-screen overlay layers with meaningful content receive the opaque theme
+  background through the hit-test occlusion scan, while empty scrims, small
+  popups, and media-covering layers are never painted; menu/listbox floating
+  panels receive opaque panel surfaces declaratively.
 
 ## Manual test matrix
 
@@ -90,10 +94,12 @@ Before public release, manually test at least:
 7. A site using CSS-masked interface icons (Wikipedia is a useful example).
 8. A site excluded through the popup.
 9. A custom light theme and a custom dark theme.
-10. Firefox for Android/IronFox after installing the signed 0.1.2+ file:
-    confirm the installed version, accept the install/update permission prompt,
-    then verify that both refreshed and newly opened pages are themed without a
-    separate runtime permission action.
+10. Firefox for Android/IronFox after installing the signed 0.1.3+ file:
+    confirm the installed version, then verify that both refreshed and newly
+    opened pages are themed without a separate runtime permission action.
+    Specifically re-test Google mobile search: the full-screen suggestion
+    layer must occlude the page beneath it, and autocomplete/overlay
+    interfaces on other sites should remain readable.
 
 Record results in `FINDINGS.md`, especially any site classes that remain
 unreadable because they use opaque background images behind text.

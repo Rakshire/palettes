@@ -62,6 +62,15 @@ Initial standalone implementation.
   to Manifest V2 fixed install-time content-script access while preserving the
   same no-background architecture, minimal `storage`/`activeTab` permission
   list, and desktop cascade behavior.
+- The signed MV2 0.1.2 build was confirmed working on Android/IronFox: themes
+  apply automatically on most webpages. Testing then exposed a systemic
+  overlay defect: full-screen search/autocomplete layers (reported on Google
+  mobile) rely on opaque backgrounds to occlude the page beneath, which the
+  transparent-surface reset stripped. Version 0.1.3 adds a bounded
+  hit-test-based overlay occlusion scan (`document.elementsFromPoint`
+  point-sampling, structural checks only, media-overlap protection,
+  user-toggleable) plus declarative opaque panel surfaces for
+  menu/listbox/tooltip/modal/popover semantics.
 
 ## Repository state
 
@@ -71,27 +80,27 @@ Initial standalone implementation.
   The signed 0.1.0 file downloaded by the user was
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.2.xpi`,
-  SHA-256 `9705176a43fce4e1f324cc1e7ddef8317baf6bdf941fac0b7dba7f873960d6a3`.
-  This 0.1.2 archive is unsigned and must be submitted to Mozilla signing before
-  permanent installation in normal Firefox/IronFox. The 0.1.1 archive is
-  superseded and should not be used for further Android testing. Archives under
+- Current verified development archive: `dist/palette-themes-0.1.3.xpi`,
+  SHA-256 `82142b24dd438e0899663e1d716a8b8f4b67dec357b8574387714e318398a3fd`.
+  This 0.1.3 archive is unsigned and must be submitted to Mozilla signing before
+  permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
+  (approved on AMO with correct Firefox + Firefox for Android 144.0–*
+  compatibility) is the current working Android baseline. Archives under
   `dist/` are local build artifacts and intentionally not committed.
+- Test state: 21 static tests and 26 Firefox integration tests passing.
 
 ## Next steps
 
-1. Submit `dist/palette-themes-0.1.2.xpi` through the same Mozilla unlisted
-   signing flow. After upload, open the version-management page and manually
-   confirm/add **Firefox for Android** compatibility; the current AMO upload
-   flow may inherit the prior version's desktop-only compatibility metadata.
-2. Install the signed 0.1.2 file on Android/IronFox, confirm the add-on details
-   actually show version 0.1.2, and accept the install/update permission
-   prompt. There should be no **Allow website access** button in this version.
-3. Verify whether refreshed and newly opened Android pages theme automatically.
-   Record the result in `FINDINGS.md`.
-4. Continue manual desktop-site compatibility testing and consider a wider
+1. Submit `dist/palette-themes-0.1.3.xpi` through the same Mozilla unlisted
+   signing flow when the user is ready; Android compatibility is derived from
+   the manifest automatically (verified with 0.1.2).
+2. Install the signed 0.1.3 file on Android/IronFox and re-test Google mobile
+   search specifically: tapping the search box should show the suggestion layer
+   opaquely, and search results must not bleed through. Also watch other
+   autocomplete/overlay interfaces. Record results in `FINDINGS.md`.
+3. Continue manual desktop-site compatibility testing and consider a wider
    real-site pass before any public release.
-5. Decide whether the private GitHub repository should eventually become public;
+4. Decide whether the private GitHub repository should eventually become public;
    do not make it public without explicit user approval.
 
 ## Verification commands

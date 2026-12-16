@@ -7,6 +7,7 @@
     enabled: document.getElementById("enabledToggle"),
     mediaBackdrop: document.getElementById("mediaBackdropToggle"),
     maskIconFix: document.getElementById("maskIconFixToggle"),
+    overlayFix: document.getElementById("overlayFixToggle"),
     stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
     activeTheme: document.getElementById("activeThemeSelect"),
     addExclusionForm: document.getElementById("addExclusionForm"),
@@ -70,6 +71,7 @@
     elements.enabled.checked = currentSettings.enabled;
     elements.mediaBackdrop.checked = currentSettings.mediaBackdrop;
     elements.maskIconFix.checked = currentSettings.maskIconFix;
+    elements.overlayFix.checked = currentSettings.overlayFix;
     elements.stripBackgroundImages.checked = currentSettings.stripBackgroundImages;
   }
 
@@ -303,6 +305,10 @@
 
   elements.maskIconFix.addEventListener("change", async () => {
     await browser.storage.local.set({ maskIconFix: elements.maskIconFix.checked });
+  });
+
+  elements.overlayFix.addEventListener("change", async () => {
+    await browser.storage.local.set({ overlayFix: elements.overlayFix.checked });
   });
 
   elements.stripBackgroundImages.addEventListener("change", async () => {

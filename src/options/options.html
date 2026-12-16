@@ -47,6 +47,16 @@
         background colour. This uses a small local compatibility check only for
         likely masked icons; it never analyses or rewrites images.
       </p>
+      <label class="check-row with-help" for="overlayFixToggle">
+        <input id="overlayFixToggle" type="checkbox">
+        <span>Keep overlay screens readable</span>
+      </label>
+      <p class="help-text control-help">
+        Full-screen search, suggestion, and autocomplete layers rely on an
+        opaque backing to hide the page beneath them. This uses a small local
+        structural check so those layers stay readable; it never analyses
+        colours, images, or page content.
+      </p>
       <label class="field" for="activeThemeSelect">
         <span>Active theme</span>
         <select id="activeThemeSelect"></select>

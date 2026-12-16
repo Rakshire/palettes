@@ -25,6 +25,20 @@
     '[role="img"]',
   ].join(",");
   const MASK_SCAN_SELECTOR = `${MASK_ICON_CANDIDATE_SELECTOR},${MASK_ICON_CLASS_SELECTOR}`;
+  const OVERLAY_SURFACE_CLASS = "palette-themes-overlay-surface";
+  const OVERLAY_MIN_COVERAGE = 0.35;
+  const OVERLAY_MIN_TEXT_LENGTH = 2;
+  const OVERLAY_MAX_STACK_PER_POINT = 24;
+  const OVERLAY_MEDIA_TAGS = new Set(["VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED"]);
+  const OVERLAY_SAMPLE_POINTS = Object.freeze([
+    [0.5, 0.5],
+    [0.25, 0.25],
+    [0.75, 0.25],
+    [0.25, 0.75],
+    [0.75, 0.75],
+  ]);
+  const OVERLAY_INTERACTIVE_SELECTOR = 'input,textarea,select,button,a[href],li,[role="option"],[role="menuitem"],[role="link"]';
+  const OVERLAY_MEDIA_SELECTOR = "video,canvas,iframe,object,embed";
   const STRIP_BG_IMAGES_ATTRIBUTE = "data-palette-themes-strip-bg-images";
   const ACTIVATION_GUARD_VARIABLES = Object.freeze(["--pt-bg", "--pt-fg", "--pt-link"]);
 
@@ -41,7 +55,10 @@
   let maskScanTimer = 0;
   let mutationObserver = null;
   let observerStartListenerRegistered = false;
+  let overlayFixEnabled = false;
+  let overlayScanTimer = 0;
   const pendingMaskScanRoots = new Set();
+  const taggedOverlayElements = new Set();
 
   function rootElement() {
     return document.documentElement;
@@ -74,11 +91,178 @@
     }
   }
 
-  function stopMaskIconObserver() {
+  function stopPageObserver() {
     if (mutationObserver) {
       mutationObserver.disconnect();
       mutationObserver = null;
     }
+  }
+
+  function cancelPendingOverlayScan() {
+    if (overlayScanTimer) {
+      clearTimeout(overlayScanTimer);
+      overlayScanTimer = 0;
+    }
+  }
+
+  function clearOverlayFixes() {
+    cancelPendingOverlayScan();
+    for (const element of taggedOverlayElements) {
+      element.classList.remove(OVERLAY_SURFACE_CLASS);
+    }
+    taggedOverlayElements.clear();
+  }
+
+  function viewportIntersectionArea(rect, viewportWidth, viewportHeight) {
+    const width = Math.max(0, Math.min(rect.right, viewportWidth) - Math.max(rect.left, 0));
+    const height = Math.max(0, Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0));
+    return width * height;
+  }
+
+  function rectangleIntersectionArea(first, second) {
+    const width = Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
+    const height = Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top));
+    return width * height;
+  }
+
+  function overlayHasMeaningfulContent(element) {
+    let text = "";
+    try {
+      text = element.textContent || "";
+    } catch (_error) {
+      text = "";
+    }
+    if (text.replace(/\s+/g, "").length >= OVERLAY_MIN_TEXT_LENGTH) {
+      return true;
+    }
+    try {
+      return Boolean(element.querySelector(OVERLAY_INTERACTIVE_SELECTOR));
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  function overlaysExternalMedia(element, rect, area, mediaRects) {
+    for (const entry of mediaRects) {
+      if (element.contains(entry.element) || entry.rect.width <= 0 || entry.rect.height <= 0) {
+        continue;
+      }
+      if (rectangleIntersectionArea(rect, entry.rect) / area > 0.2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function qualifiesAsOverlaySurface(element, context) {
+    if (!element || element.nodeType !== 1 || !element.isConnected) {
+      return false;
+    }
+    if (OVERLAY_MEDIA_TAGS.has(element.tagName) || element.tagName === "HTML" || element.tagName === "BODY") {
+      return false;
+    }
+    let style;
+    try {
+      style = getComputedStyle(element);
+    } catch (_error) {
+      return false;
+    }
+    if (style.position !== "fixed" && style.position !== "absolute") {
+      return false;
+    }
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
+      return false;
+    }
+    if (Number.parseFloat(style.opacity) < 0.05) {
+      return false;
+    }
+    const rect = element.getBoundingClientRect();
+    const area = rect.width * rect.height;
+    if (area <= 0) {
+      return false;
+    }
+    const coverage = viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) / context.viewportArea;
+    if (coverage < OVERLAY_MIN_COVERAGE) {
+      return false;
+    }
+    if (!overlayHasMeaningfulContent(element)) {
+      return false;
+    }
+    if (overlaysExternalMedia(element, rect, area, context.mediaRects)) {
+      return false;
+    }
+    return true;
+  }
+
+  /* Overlay surfaces are detected by sampling a few viewport points with the
+   * browser's own hit-testing instead of walking the DOM. This finds exactly
+   * the layers the user can see overlapping, in paint order, at trivial cost.
+   * Structural checks only: no colours, pixels, or image contents are read. */
+  function scanOverlaySurfaces() {
+    const root = rootElement();
+    if (!overlayFixEnabled || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
+      return;
+    }
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    if (!viewportWidth || !viewportHeight) {
+      return;
+    }
+
+    const candidates = new Set(taggedOverlayElements);
+    for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
+      const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
+      const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
+      let stack = [];
+      try {
+        stack = document.elementsFromPoint(x, y) || [];
+      } catch (_error) {
+        continue;
+      }
+      for (const element of stack.slice(0, OVERLAY_MAX_STACK_PER_POINT)) {
+        candidates.add(element);
+      }
+    }
+
+    const mediaRects = [];
+    try {
+      for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
+        mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
+      }
+    } catch (_error) {
+      mediaRects.length = 0;
+    }
+
+    const context = {
+      viewportWidth,
+      viewportHeight,
+      viewportArea: viewportWidth * viewportHeight,
+      mediaRects,
+    };
+    for (const element of candidates) {
+      if (qualifiesAsOverlaySurface(element, context)) {
+        if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
+          element.classList.add(OVERLAY_SURFACE_CLASS);
+        }
+        taggedOverlayElements.add(element);
+      } else if (taggedOverlayElements.has(element)) {
+        taggedOverlayElements.delete(element);
+        element.classList.remove(OVERLAY_SURFACE_CLASS);
+      }
+    }
+  }
+
+  /* Throttled rather than debounced: pages with continuous style mutations
+   * (video progress, animations) would otherwise starve the scan forever,
+   * leaving an open overlay unpainted. Each scan is cheap by design. */
+  function scheduleOverlayScan() {
+    if (!overlayFixEnabled || overlayScanTimer) {
+      return;
+    }
+    overlayScanTimer = setTimeout(() => {
+      overlayScanTimer = 0;
+      scanOverlaySurfaces();
+    }, 100);
   }
 
   function stopActivationObserver() {
@@ -95,8 +279,10 @@
     cancelPendingReapply();
     stopActivationObserver();
     maskIconFixEnabled = false;
-    stopMaskIconObserver();
+    overlayFixEnabled = false;
+    stopPageObserver();
     clearMaskIconFixes();
+    clearOverlayFixes();
 
     const root = rootElement();
     if (!root) {
@@ -197,6 +383,7 @@
 
   function applySettings(settings) {
     maskIconFixEnabled = Boolean(settings.maskIconFix);
+    overlayFixEnabled = Boolean(settings.overlayFix);
     const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
     if (!settings.enabled || excluded) {
       clearTheme();
@@ -207,12 +394,20 @@
       return;
     }
 
+    if (maskIconFixEnabled || overlayFixEnabled) {
+      ensurePageObserver();
+    } else {
+      stopPageObserver();
+    }
     if (maskIconFixEnabled) {
-      ensureMaskIconObserver();
       scheduleMaskIconScan(document);
     } else {
-      stopMaskIconObserver();
       clearMaskIconFixes();
+    }
+    if (overlayFixEnabled) {
+      scheduleOverlayScan();
+    } else {
+      clearOverlayFixes();
     }
   }
 
@@ -344,9 +539,9 @@
     return true;
   }
 
-  function ensureMaskIconObserver() {
+  function ensurePageObserver() {
     const root = rootElement();
-    if (mutationObserver || !root) {
+    if (mutationObserver || !root || (!maskIconFixEnabled && !overlayFixEnabled)) {
       return;
     }
     if (document.readyState === "loading") {
@@ -354,40 +549,46 @@
         observerStartListenerRegistered = true;
         document.addEventListener("DOMContentLoaded", () => {
           observerStartListenerRegistered = false;
-          if (maskIconFixEnabled) {
-            ensureMaskIconObserver();
+          if (maskIconFixEnabled || overlayFixEnabled) {
+            ensurePageObserver();
           }
         }, { once: true });
       }
       return;
     }
     mutationObserver = new MutationObserver((mutations) => {
-      if (!maskIconFixEnabled) {
-        return;
-      }
+      let overlayScanNeeded = false;
       for (const mutation of mutations) {
         if (mutation.type === "childList") {
-          for (const node of mutation.addedNodes) {
-            if (node.nodeType === 1 && elementMayContainScanCandidate(node)) {
-              scheduleMaskIconScan(node);
+          overlayScanNeeded = true;
+          if (maskIconFixEnabled) {
+            for (const node of mutation.addedNodes) {
+              if (node.nodeType === 1 && elementMayContainScanCandidate(node)) {
+                scheduleMaskIconScan(node);
+              }
             }
           }
-        } else if (
-          mutation.type === "attributes"
-          && mutation.target
-          && mutation.target.nodeType === 1
-          && !classChangeOnlyMaskFixes(mutation.oldValue, mutation.target)
-          && elementMayContainScanCandidate(mutation.target)
-        ) {
-          scheduleMaskIconScan(mutation.target);
+        } else if (mutation.type === "attributes" && mutation.target && mutation.target.nodeType === 1) {
+          overlayScanNeeded = true;
+          if (
+            maskIconFixEnabled
+            && mutation.attributeName === "class"
+            && !classChangeOnlyMaskFixes(mutation.oldValue, mutation.target)
+            && elementMayContainScanCandidate(mutation.target)
+          ) {
+            scheduleMaskIconScan(mutation.target);
+          }
         }
+      }
+      if (overlayScanNeeded) {
+        scheduleOverlayScan();
       }
     });
     mutationObserver.observe(root, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "style", "hidden"],
       attributeOldValue: true,
     });
   }
@@ -397,14 +598,20 @@
       document.addEventListener("DOMContentLoaded", () => {
         reapplyCurrentSettings();
         scheduleMaskIconScan(document);
+        scheduleOverlayScan();
       }, { once: true });
     } else {
       scheduleMaskIconScan(document);
+      scheduleOverlayScan();
     }
     window.addEventListener("load", () => {
       reapplyCurrentSettings();
       scheduleMaskIconScan(document);
+      scheduleOverlayScan();
     }, { once: true });
+    window.addEventListener("resize", () => {
+      scheduleOverlayScan();
+    }, { passive: true });
   }
 
   async function refresh() {
@@ -430,7 +637,7 @@
       if (areaName !== "local") {
         return;
       }
-      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
+      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
       if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
         refresh();
       }

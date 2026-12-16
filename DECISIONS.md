@@ -356,3 +356,41 @@ Trade-offs accepted:
 
 Desktop behavior is intended to be unchanged apart from the manifest/permission
 plumbing. Manual Android verification is still required after Mozilla signing.
+
+
+## 2026-12-16 — hit-test overlay occlusion fix for search/autocomplete layers
+
+Android confirmation of version 0.1.2 exposed a systemic rendering flaw on
+Google's mobile search interface: tapping the search box opens a full-screen
+suggestion layer, but with Palette Themes active the underlying page bled
+through, making the overlapping text unreadable. Investigation confirmed the
+mechanism on real Google markup (a full-screen fixed overlay element computing
+opaque white without the extension and fully transparent with it) and a
+faithful synthetic reproduction: the universal transparent-surface reset
+strips the opaque backing that overlay layers rely on to hide the page
+beneath. This affects any full-screen or large overlay UI - mobile search
+suggestion screens, autocomplete sheets, drawers, and similar takeover
+interfaces - not just Google.
+
+The fix has two tiers:
+
+1. Declarative: floating interface semantics (`role="menu"`, `role="listbox"`,
+   `role="tooltip"`, `role="alertdialog"`, `aria-modal`, `[popover]`) receive
+   the opaque panel colour. These panels are small but legibility-critical.
+2. Hit-test occlusion scan: instead of walking the DOM, the content script
+   samples five viewport points with `document.elementsFromPoint`, which
+   returns exactly the layers the user sees, in paint order, at trivial cost.
+   A candidate receives the opaque base theme background only when it is
+   positioned fixed/absolute, visible, covers at least 35% of the viewport,
+   and carries meaningful content (text or interactive descendants). Empty
+   scrims and transparent click-catchers are therefore never painted, and
+   layers overlapping external video/canvas/iframe/embed content are skipped
+   so media is never occluded. The class is removed when the layer closes.
+
+The scan is throttled (not debounced) at 100 ms so pages with continuous style
+mutations cannot starve it, user-toggleable (`overlayFix`, default on) like
+the mask-icon scan, and structural only: it never reads colours, pixels, or
+image contents. This follows the precedent that bounded, purpose-specific
+compatibility passes are acceptable where a universal declarative rule cannot
+express the distinction, while a general DOM analysis pipeline remains
+out of scope.

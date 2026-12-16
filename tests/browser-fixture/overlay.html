@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palette Themes overlay fixture</title>
+  <style>
+    body {
+      background: #ffffff;
+      color: #111111;
+      font-family: sans-serif;
+      margin: 0;
+    }
+    .result-line {
+      padding: 14px 18px;
+      border-bottom: 1px solid #dddddd;
+      background: #ffffff;
+    }
+    /* Full-screen search overlay, as in mobile search interfaces: it relies on
+     * its own opaque author background to hide the results beneath it. */
+    #search-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #ffffff;
+      color: #111111;
+      padding: 18px;
+      display: none;
+    }
+    #search-overlay.overlay-open {
+      display: block;
+    }
+    /* Empty full-screen scrim: translucent by design, must never be painted. */
+    #empty-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(255, 255, 255, 0.85);
+      display: none;
+    }
+    #empty-scrim.overlay-open {
+      display: block;
+    }
+    /* Small floating autocomplete panel: below the coverage threshold, so the
+     * occlusion scan must not paint it (tier-one role surfaces are covered
+     * separately). */
+    #small-popup {
+      position: absolute;
+      top: 60px;
+      left: 20px;
+      width: 220px;
+      height: 120px;
+      z-index: 1001;
+      background: #ffffff;
+      border: 1px solid #cccccc;
+      display: none;
+    }
+    #small-popup.overlay-open {
+      display: block;
+    }
+    #role-listbox-panel {
+      position: absolute;
+      top: 200px;
+      left: 20px;
+      width: 220px;
+      background: #ffffff;
+      border: 1px solid #cccccc;
+    }
+    #open-overlay-button {
+      position: relative;
+      z-index: 1;
+      margin: 12px;
+    }
+  </style>
+</head>
+<body>
+  <button id="open-overlay-button" type="button">Open search overlay</button>
+  <div id="underlying-results">
+    <p class="result-line">Underlying result one</p>
+    <p class="result-line">Underlying result two</p>
+    <p class="result-line">Underlying result three</p>
+    <p class="result-line">Underlying result four</p>
+    <p class="result-line">Underlying result five</p>
+    <p class="result-line">Underlying result six</p>
+    <p class="result-line">Underlying result seven</p>
+    <p class="result-line">Underlying result eight</p>
+  </div>
+  <ul id="role-listbox-panel" role="listbox">
+    <li role="option">Role listbox suggestion</li>
+  </ul>
+  <div id="small-popup">
+    <p>Small popup text</p>
+  </div>
+  <div id="empty-scrim" aria-hidden="true"></div>
+  <div id="search-overlay">
+    <input id="overlay-input" value="test query">
+    <ul>
+      <li>Trending search alpha</li>
+      <li>Trending search beta</li>
+      <li>Trending search gamma</li>
+      <li>Trending search delta</li>
+      <li>Trending search epsilon</li>
+    </ul>
+  </div>
+  <script>
+    document.getElementById("open-overlay-button").addEventListener("click", () => {
+      for (const id of ["search-overlay", "empty-scrim", "small-popup"]) {
+        document.getElementById(id).classList.toggle("overlay-open");
+      }
+    });
+  </script>
+</body>
+</html>

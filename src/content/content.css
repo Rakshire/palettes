@@ -120,6 +120,23 @@ html[data-palette-themes-active="true"] body :is(aside, nav, [role="navigation"]
   color: var(--pt-fg) !important;
 }
 
+/* Floating interface surfaces - menus, listboxes, tooltips, modal and popover
+ * layers - are legibility-critical occlusion surfaces even when small. They
+ * receive the elevated panel colour so content beneath cannot bleed through. */
+html[data-palette-themes-active="true"] body :is([role="menu"], [role="listbox"], [role="tooltip"], [role="alertdialog"], [aria-modal="true"], [popover]) {
+  background-color: var(--pt-bg-panel) !important;
+  color: var(--pt-fg) !important;
+}
+
+/* Large positioned overlay surfaces detected by the bounded occlusion scan in
+ * the content script. Full-screen search/suggestion layers and similar
+ * takeover interfaces rely on an opaque backing to hide the page beneath them;
+ * stripping that backing produced unreadable overlapping layers. They receive
+ * the opaque base theme background, the same treatment as navigation chrome. */
+html[data-palette-themes-active="true"] body .palette-themes-overlay-surface {
+  background-color: var(--pt-bg) !important;
+}
+
 html[data-palette-themes-active="true"] body a,
 html[data-palette-themes-active="true"] body a:link,
 html[data-palette-themes-active="true"] body a *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {

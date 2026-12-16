@@ -31,6 +31,10 @@ custom properties selected by the user.
   sites.
 - Overlay-safe control handling: transparent media click-capture buttons are
   not painted into opaque rectangles.
+- Overlay occlusion handling: full-screen search, suggestion, and autocomplete
+  layers keep an opaque theme backing so the page beneath cannot bleed through,
+  using a bounded structural hit-test check that never analyses colours or
+  images and skips layers covering media.
 - Android-oriented permission model: HTTP/HTTPS content-script access is fixed
   at install time under Manifest V2 rather than exposed as a revocable
   Manifest V3 origin grant, avoiding the incomplete MV3 permission flow on

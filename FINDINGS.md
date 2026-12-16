@@ -296,3 +296,32 @@ compatibility fix contemplated in earlier notes proved unnecessary for this
 upload. The freshly uploaded file initially displays as an unsigned `.zip`
 with "Awaiting Review" status; the signed `.xpi` became downloadable after
 automated review/signing completed (version 0.1.2 was approved the same day).
+
+
+## 2026-12-16 — signed 0.1.2 works on IronFox; Google mobile overlay flaw found and fixed
+
+The user installed the Mozilla-signed MV2 0.1.2 package on IronFox and
+confirmed that themes now apply automatically on most webpages, validating the
+Manifest V2 install-time access decision end to end on the target platform.
+
+The same testing exposed a systemic overlay defect on Google's mobile search
+interface: tapping the search box overlapped the suggestion layer with the
+page beneath it, and search results rendered underneath the suggestions,
+unreadable. The Strip CSS backgrounds toggle was irrelevant; disabling the
+extension for the site removed the problem, confirming the extension as the
+cause. Live headless reproduction against Google was blocked by a CAPTCHA
+wall, but even the CAPTCHA page contained confirming evidence: a full-screen
+fixed overlay scaffolding element (z-index 2000000000) computed `rgb(255, 255,
+255)` without the extension and `rgba(0, 0, 0, 0)` with it. A synthetic
+fixture reproducing the same structure (full-screen fixed overlay with an
+opaque author background over underlying content) demonstrated the identical
+failure and now serves as the regression test.
+
+The 0.1.3 fix paints qualifying overlay surfaces with the opaque theme
+background. Verification on the fixture: the search overlay computes
+`rgb(0, 0, 0)` when open, while an empty full-screen scrim and a small popup
+correctly remain transparent. The untag-on-close path, the user-facing
+disable toggle, media-overlap protection, and role-based floating panels are
+all covered by browser integration tests (26 passing). Real-device validation
+on Google mobile search is pending the signed 0.1.3 build; the user suspects
+autocomplete overlays generally, which is exactly the class this fix targets.
