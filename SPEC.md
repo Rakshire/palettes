@@ -44,11 +44,11 @@ the user-facing reference. The extension must not depend on an earlier skins pro
     scan may detect actual masks on likely icon elements. This scan must be
     user-toggleable, must not inspect colours or image pixels, and must not
     become a general DOM restyling pipeline.
-13. If the browser has not granted the MV3 content-script host permission,
-    the popup and options page must explain the problem and provide a user-action
-    runtime permission request. This is especially important for Android and
-    local-file installation flows where install-time permission prompts may be
-    bypassed or altered.
+13. HTTP/HTTPS content-script access must be fixed at install time under the
+    manifest version in use. The extension must not depend on Firefox for
+    Android's incomplete Manifest V3 runtime host-permission flow for its core
+    activation path, and it must not add broad host API permissions beyond the
+    access already inherent in the static content-script declaration.
 
 ### Image and media safety
 
@@ -96,7 +96,9 @@ the user-facing reference. The extension must not depend on an earlier skins pro
 1. Firefox Desktop and Firefox-compatible Android browsers are targets.
    Firefox 144+ is required because it supports `css_origin` in manifest
    content scripts; the manifest declares this floor for both `gecko` and
-   `gecko_android`.
+   `gecko_android`. Manifest V2 is deliberate: Mozilla currently recommends it
+   for Android-targeted extensions, and the extension does not need any
+   MV3-only background/service-worker capability.
 2. HTTP/HTTPS pages are in scope. Browser-internal pages and restricted pages
    cannot be themed by WebExtensions.
 3. Closed shadow DOM cannot be styled by a normal content script. Open shadow

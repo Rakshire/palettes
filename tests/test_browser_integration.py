@@ -708,7 +708,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertEqual(len(self.driver.find_elements(By.CSS_SELECTOR, ".color-row input[type='text']")), 15)
         self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
         self.assertTrue(self.driver.find_element(By.ID, "maskIconFixToggle").is_selected())
-        self.assertFalse(self.driver.find_element(By.ID, "websiteAccessNotice").is_displayed())
+        self.assertEqual(len(self.driver.find_elements(By.ID, "websiteAccessNotice")), 0)
         self.assertIn("True Black", self.driver.find_element(By.ID, "activeThemeSelect").text)
 
         self.open_extension_page("src/popup/popup.html")
@@ -717,7 +717,7 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertTrue(self.driver.find_element(By.ID, "enabledToggle").is_selected())
         self.assertTrue(self.driver.find_element(By.ID, "mediaBackdropToggle").is_selected())
-        self.assertFalse(self.driver.find_element(By.ID, "websiteAccessCard").is_displayed())
+        self.assertEqual(len(self.driver.find_elements(By.ID, "websiteAccessCard")), 0)
         self.assertIn("True Black", self.driver.find_element(By.ID, "themeSelect").text)
 
 
@@ -796,7 +796,13 @@ class FirefoxPermissionIntegrationTests(unittest.TestCase):
             lambda driver: driver.execute_script("return document.readyState === 'complete'")
         )
 
-    def test_missing_mv3_host_permission_blocks_activation_and_recovery_ui_is_offered(self):
+    def test_mv2_content_scripts_do_not_depend_on_optional_host_grants(self):
+        permissions = self.run_extension_async("return await browser.permissions.getAll();")
+        self.assertTrue(permissions.get("ok"), permissions.get("error"))
+        self.assertEqual(sorted(permissions["result"]["permissions"]), ["activeTab", "storage"])
+        self.assertNotIn("http://*/*", permissions["result"]["origins"])
+        self.assertNotIn("https://*/*", permissions["result"]["origins"])
+
         self.open_fixture()
         WebDriverWait(self.driver, 8).until(
             lambda driver: driver.execute_script(
@@ -804,42 +810,10 @@ class FirefoxPermissionIntegrationTests(unittest.TestCase):
             )
         )
 
-        removed = self.run_extension_async(
-            'return await browser.permissions.remove({ origins: ["http://*/*", "https://*/*"] });'
-        )
-        self.assertTrue(removed.get("ok"), removed.get("error"))
-        self.assertTrue(removed["result"])
-        contains = self.run_extension_async(
-            'return await browser.permissions.contains({ origins: ["http://*/*", "https://*/*"] });'
-        )
-        self.assertTrue(contains.get("ok"), contains.get("error"))
-        self.assertFalse(contains["result"])
-
-        self.open_fixture("host-permission-removed")
-        time.sleep(0.8)
-        self.assertFalse(
-            self.driver.execute_script(
-                "return document.documentElement.hasAttribute('data-palette-themes-active')"
-            )
-        )
-
         self.open_extension_page("src/popup/popup.html")
-        WebDriverWait(self.driver, 8).until(
-            lambda driver: driver.find_element(By.ID, "websiteAccessCard").is_displayed()
-        )
-        self.assertIn(
-            "Allow website access",
-            self.driver.find_element(By.ID, "websiteAccessCard").text,
-        )
-
+        self.assertEqual(len(self.driver.find_elements(By.ID, "websiteAccessCard")), 0)
         self.open_extension_page("src/options/options.html")
-        WebDriverWait(self.driver, 8).until(
-            lambda driver: driver.find_element(By.ID, "websiteAccessNotice").is_displayed()
-        )
-        self.assertIn(
-            "Allow website access",
-            self.driver.find_element(By.ID, "websiteAccessNotice").text,
-        )
+        self.assertEqual(len(self.driver.find_elements(By.ID, "websiteAccessNotice")), 0)
 
 
 if __name__ == "__main__":

@@ -21,14 +21,19 @@ source data. The the reading site CSS files are design/provenance input, not run
 The working title is **Palette Themes for Firefox**. This is deliberately plain
 and descriptive. Final naming can be revisited before GitHub publication.
 
-### Manifest V3, no background worker
+### Initially Manifest V3, no background worker — manifest-version part superseded
 
-The extension uses Manifest V3 and no background script. A static content
-stylesheet is declared in the manifest; a small content script reads local
-settings and sets CSS custom properties on the document root.
+The extension initially used Manifest V3 and no background script. A static
+content stylesheet is declared in the manifest; a small content script reads
+local settings and sets CSS custom properties on the document root.
 
 **Why:** this avoids an always-running background process and minimizes per-page
 work. There is no need for a service worker merely to change colours.
+
+**Current status:** the no-background-worker and static-content-script parts
+remain in force. The Manifest V3 choice was superseded later on 2026-12-16 by
+the Android-compatible Manifest V2 permission decision documented at the end of
+this file.
 
 ### Declarative CSS variables instead of generated inline CSS
 
@@ -265,7 +270,11 @@ delete content, the extension now has an opt-in Strip CSS backgrounds mode in
 the popup/options. When enabled, non-media elements have CSS background images
 removed while real image elements remain untouched. The mode is off by default.
 
-## 2026-12-16 — user-recoverable MV3 website access for Android
+## 2026-12-16 — user-recoverable MV3 website access for Android (superseded)
+
+**Superseded by the Manifest V2 decision below.** This entry is retained because
+it accurately records the 0.1.1 mitigation and the information available at that
+point, but the recovery UI is no longer present in 0.1.2+.
 
 Android testing in IronFox exposed a different version of the earlier
 "only applies after changing themes" symptom. The cause is not the desktop
@@ -301,3 +310,49 @@ request is explicit and robust across Firefox/AMO permission handling; this is
 not a broadening beyond the existing content-script scope. The manifest now
 also declares an explicit `gecko_android` minimum of Firefox 144, matching the
 desktop floor imposed by user-origin declarative CSS support.
+
+
+## 2026-12-16 — Manifest V2 install-time content-script access for Android
+
+The 0.1.1 recovery mitigation did not change behavior in the user's IronFox
+installation, and AMO's upload flow did not offer a clear Android compatibility
+control. Further investigation found two decisive platform facts:
+
+- Mozilla's current Firefox for Android extension guidance still recommends
+  Manifest V2 for Android-targeted extensions because Android lacks full MV3
+  feature/permission parity.
+- IronFox inherits Phoenix-style hardening that sets
+  `extensions.originControls.grantByDefault` to false, deliberately preventing
+  automatic grants of MV3 optional host permissions. IronFox only patches
+  built-in MV3 extensions back into MV2-like origin access; ordinary
+  self-installed MV3 extensions remain dependent on Android's incomplete
+  runtime permission UX.
+
+Palette Themes does not use a background worker, service worker, declarative
+net request, or any feature that requires MV3. A desktop Firefox probe
+confirmed that Firefox 144+ applies the declarative `css_origin: "user"`
+correctly in a Manifest V2 package, so the cascade behavior that motivated the
+Firefox 144 floor is preserved.
+
+The extension therefore now uses Manifest V2, and `action` becomes
+`browser_action`. In MV2, the existing static `content_scripts` matches for
+`http://*/*` and `https://*/*` are fixed install-time content-script access
+rather than optional/revocable origin controls. The explicit permissions list
+remains only `storage` and `activeTab`; the broad HTTP/HTTPS patterns are not
+repeated as host API permissions because that would add unnecessary
+extension-page capabilities beyond the page access already inherent in the
+content scripts. The short-lived popup/options runtime recovery UI was removed
+because the core activation path no longer depends on optional runtime
+permission requests.
+
+Trade-offs accepted:
+
+- users cannot revoke broad content-script website access while keeping the
+  extension enabled, but they can disable the extension globally or exclude
+  individual sites;
+- Chrome/Chromium compatibility remains a non-goal;
+- AMO signing still supports MV2, and the 0.1.2 archive passes the current
+  addons-linter with zero errors, warnings, or notices.
+
+Desktop behavior is intended to be unchanged apart from the manifest/permission
+plumbing. Manual Android verification is still required after Mozilla signing.

@@ -233,4 +233,45 @@ The browser-level `permissions.request` prompt cannot be meaningfully accepted
 from headless Selenium, so the automated regression stops before approving the
 prompt. It does verify that missing host permission produces the reported
 no-activation state and that both recovery surfaces appear. Manual Android
-verification is still required after signing/installing version 0.1.1.
+verification was still required at that point; the 0.1.1 path was superseded
+later the same day by the MV2 conversion documented below.
+
+
+## 2026-12-16 — IronFox's MV3 hardening explains the failed recovery path
+
+After the user reported that 0.1.1 behavior did not change on Android,
+the locally available packages were inspected. The only signed package present
+on the desktop was still the 0.1.0 XPI; the unsigned local 0.1.1 archive did
+correctly contain `browser_specific_settings.gecko_android.strict_min_version`
+`144.0`. Both the MV3 0.1.1 archive and the replacement MV2 archive pass
+addons-linter 10.17.0 with zero errors, warnings, or notices, so the Android
+compatibility problem is not caused by an invalid manifest.
+
+Mozilla's current Android extension documentation still recommends Manifest V2
+for Android-targeted extensions because Firefox for Android lacks full MV3
+feature parity and has known host-permission UX gaps. Independently, IronFox's
+current build configuration consumes Phoenix as an external hardening layer;
+the pinned Phoenix input (`8cdbbacae65438081ae0d9677c421c819dbe91a9` at the
+time of inspection) contains
+`defaultPref("extensions.originControls.grantByDefault", false)`. That
+preference prevents ordinary MV3 extensions from receiving their optional
+host permissions automatically at install time. IronFox's own patch notes only
+restore MV2-like automatic origin access for built-in extensions, not for
+self-installed third-party extensions. This closely matches the observed
+IronFox behavior: opening the extension can invoke temporary current-tab
+access, while new/refreshed pages remain untreated.
+
+A desktop Firefox probe of a Manifest V2 conversion verified that the critical
+`css_origin: "user"` cascade behavior still works: activation was present and
+an author-important white fixture surface was overridden exactly as in MV3.
+Because the extension has no background worker and uses no MV3-only feature,
+MV2 is the lower-risk Android compatibility path. Manual IronFox verification
+of signed 0.1.2 is still pending.
+
+AMO upload behavior appears to be a separate metadata/UI issue. Mozilla's
+current developer hub has had version-upload compatibility regressions where a
+new version inherits the previous version's application compatibility and the
+control is only available later on the manage-version page. The correct manual
+remedy is to open the version's manage page and add/confirm **Firefox for
+Android** compatibility. This affects AMO metadata; local-file installation is
+primarily governed by the `gecko_android` entry inside the signed manifest.

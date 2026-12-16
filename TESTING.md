@@ -73,8 +73,9 @@ install the packaged extension, and assert:
   classless buttons still receive a visible themed surface;
 - the options editor can save a custom theme through the actual UI and the
   popup lists/selects it;
-- removing the MV3 content-script host permission prevents activation, while
-  the popup and options page expose the runtime website-access recovery action.
+- the Manifest V2 static content scripts activate without depending on
+  optional host grants or broad host API permissions, and no obsolete MV3
+  runtime recovery UI remains.
 
 ## Manual test matrix
 
@@ -89,9 +90,10 @@ Before public release, manually test at least:
 7. A site using CSS-masked interface icons (Wikipedia is a useful example).
 8. A site excluded through the popup.
 9. A custom light theme and a custom dark theme.
-10. Firefox for Android/IronFox after installing from a local signed file:
-    verify whether website access was granted at install time, use the popup or
-    options recovery action if not, then reload and open new pages.
+10. Firefox for Android/IronFox after installing the signed 0.1.2+ file:
+    confirm the installed version, accept the install/update permission prompt,
+    then verify that both refreshed and newly opened pages are themed without a
+    separate runtime permission action.
 
 Record results in `FINDINGS.md`, especially any site classes that remain
 unreadable because they use opaque background images behind text.

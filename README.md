@@ -31,9 +31,10 @@ custom properties selected by the user.
   sites.
 - Overlay-safe control handling: transparent media click-capture buttons are
   not painted into opaque rectangles.
-- Manifest V3 website-access recovery: if Android/Firefox does not persist the
-  content-script host permission, the popup and options page expose an explicit
-  user action to grant it again.
+- Android-oriented permission model: HTTP/HTTPS content-script access is fixed
+  at install time under Manifest V2 rather than exposed as a revocable
+  Manifest V3 origin grant, avoiding the incomplete MV3 permission flow on
+  Firefox for Android and hardened forks.
 - No network calls, telemetry, analytics, donation links, AI integrations, or
   remote assets.
 - No build step required for development; the extension is plain WebExtensions
@@ -47,7 +48,7 @@ support for declaring the cascade origin of statically injected content CSS.
 
 ## Development layout
 
-- `manifest.json` — WebExtension manifest (Manifest V3)
+- `manifest.json` — WebExtension manifest (Manifest V2)
 - `src/shared/` — palette data, validation, contrast derivation, storage helpers
 - `src/content/` — tiny content script that activates/deactivates theme variables
 - `src/content/content.css` — declarative image-safe stylesheet
@@ -83,15 +84,19 @@ The resulting `.xpi` is written under `dist/`.
 ## Firefox for Android and IronFox
 
 Install a Mozilla-signed `.xpi` through the browser's **Install add-on from
-file** flow. Manifest V3 requires a persistent website-access grant before
-static content scripts can run automatically. Local-file installation or a
-hardened fork may complete without that grant.
+file** flow. Version 0.1.2 uses Manifest V2, so the static HTTP/HTTPS content
+scripts use install-time access rather than revocable MV3 origin controls. The
+extension's explicit permission list remains small (`storage` and `activeTab`);
+it does not add broad host API permissions. Accept the add/update prompt
+completely. There is no separate **Allow website access** button in this
+version; if that button still appears, the older 0.1.1 build is still installed
+rather than 0.1.2.
 
-If themes only appear after opening the extension or changing themes, open the
-Palette Themes popup or settings page and choose **Allow website access**, then
-reload already-open pages. This permission allows the existing local content
-script to run on websites; it does not add networking, telemetry, or remote
-communication.
+The browser-side compatibility floor is declared in the manifest through
+`browser_specific_settings.gecko_android`. AMO's version-management page may
+still need **Firefox for Android** added manually because new-version uploads
+can inherit the previous version's desktop-only compatibility metadata; that
+AMO metadata issue is separate from local-file installation.
 
 ## License
 

@@ -53,10 +53,15 @@ Initial standalone implementation.
 - Added opt-in CSS background stripping for legacy sites whose decorative
   background images conflict with recolored text; real `<img>` content remains
   untouched.
-- Diagnosed the Android/IronFox activation recurrence as missing persistent
-  MV3 host permission rather than the earlier hydration bug. Version 0.1.1 adds
-  popup/options website-access recovery through a user-action permission
-  prompt and declares an explicit `gecko_android` Firefox 144 floor.
+- Diagnosed the Android/IronFox activation recurrence as an MV3 host-permission
+  platform problem rather than the earlier hydration bug. Version 0.1.1 added a
+  runtime recovery prompt, but the user reported no improvement on IronFox.
+  Further investigation found that IronFox/Phoenix hardening disables automatic
+  MV3 host-permission grants and Mozilla still recommends MV2 for
+  Android-targeted extensions. Version 0.1.2 therefore converts the extension
+  to Manifest V2 fixed install-time content-script access while preserving the
+  same no-background architecture, minimal `storage`/`activeTab` permission
+  list, and desktop cascade behavior.
 
 ## Repository state
 
@@ -66,22 +71,27 @@ Initial standalone implementation.
   The signed 0.1.0 file downloaded by the user was
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.1.xpi`,
-  SHA-256 `80381758876bbe21dd82c9e02d7967de274dd897aee557bad46c997c070de495`.
-  This 0.1.1 archive is unsigned and must be submitted to Mozilla signing before
-  permanent installation in normal Firefox/IronFox. Archives under `dist/` are
-  local build artifacts and intentionally not committed.
+- Current verified development archive: `dist/palette-themes-0.1.2.xpi`,
+  SHA-256 `9705176a43fce4e1f324cc1e7ddef8317baf6bdf941fac0b7dba7f873960d6a3`.
+  This 0.1.2 archive is unsigned and must be submitted to Mozilla signing before
+  permanent installation in normal Firefox/IronFox. The 0.1.1 archive is
+  superseded and should not be used for further Android testing. Archives under
+  `dist/` are local build artifacts and intentionally not committed.
 
 ## Next steps
 
-1. Submit `dist/palette-themes-0.1.1.xpi` through the same Mozilla unlisted
-   signing flow, then install the signed 0.1.1 file on Android/IronFox.
-2. On Android, if themes do not activate automatically, open the Palette Themes
-   popup or settings and use **Allow website access**, then reload open pages.
-   Record whether this resolves the issue in `FINDINGS.md`.
-3. Continue manual desktop-site compatibility testing and consider a wider
+1. Submit `dist/palette-themes-0.1.2.xpi` through the same Mozilla unlisted
+   signing flow. After upload, open the version-management page and manually
+   confirm/add **Firefox for Android** compatibility; the current AMO upload
+   flow may inherit the prior version's desktop-only compatibility metadata.
+2. Install the signed 0.1.2 file on Android/IronFox, confirm the add-on details
+   actually show version 0.1.2, and accept the install/update permission
+   prompt. There should be no **Allow website access** button in this version.
+3. Verify whether refreshed and newly opened Android pages theme automatically.
+   Record the result in `FINDINGS.md`.
+4. Continue manual desktop-site compatibility testing and consider a wider
    real-site pass before any public release.
-4. Decide whether the private GitHub repository should eventually become public;
+5. Decide whether the private GitHub repository should eventually become public;
    do not make it public without explicit user approval.
 
 ## Verification commands
