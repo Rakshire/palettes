@@ -361,3 +361,15 @@ submitted to AMO when the audit completed.
 The remaining DOM/class costs are inherent to the mask-scan candidate
 prefilter, which is required to catch icon insertions; they are bounded per
 batch and small in absolute terms.
+
+
+## 2026-12-16 — the reading site chapter text lives in a bare blockquote
+
+Live probe of a long-form reading page: both summaries and
+chapter text are wrapped in `<blockquote>` with no article
+or role="article" semantics anywhere in the ancestor chain (the chain is
+plain div structures). Any treatment of
+blockquote as elevated chrome therefore recolours the entire reading surface.
+This is a useful reminder that semantic HTML elements are frequently repurposed
+as top-level content containers on long-form reading sites, and elevation
+decisions based on element semantics alone will misjudge them.

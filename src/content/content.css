@@ -105,10 +105,26 @@ html[data-palette-themes-active="true"][data-palette-themes-strip-bg-images="tru
 
 /* Semantic content surfaces receive the palette panel colour. Divs are left
  * transparent because most sites use them for unrelated layout structure. */
-html[data-palette-themes-active="true"] body :is(article, dialog, form, fieldset, blockquote, pre, table),
+html[data-palette-themes-active="true"] body :is(article, dialog, form, fieldset, pre, table),
 html[data-palette-themes-active="true"] body :is([role="article"], [role="dialog"], [role="form"], [role="note"]) {
   background-color: var(--pt-bg-panel) !important;
   color: var(--pt-fg) !important;
+}
+
+/* Top-level quotations are reading surfaces, not elevated chrome: long-form
+ * sites commonly wrap entire chapters or posts in a single top-level
+ * blockquote (the reading site uses blockquote for chapter text), and elevating
+ * the whole reading surface to the panel colour tints the page incorrectly.
+ * The base background still occludes page-authored imagery behind the text. */
+html[data-palette-themes-active="true"] body blockquote {
+  background-color: var(--pt-bg) !important;
+  color: var(--pt-fg) !important;
+}
+
+/* Quotations nested inside other quotations keep the panel elevation so they
+ * remain visually distinct from the surrounding reading text. */
+html[data-palette-themes-active="true"] body blockquote blockquote {
+  background-color: var(--pt-bg-panel) !important;
 }
 
 /* Navigation chrome is an opaque occlusion surface as well as a text surface.

@@ -427,3 +427,25 @@ heavy mutation batch worst case, zero cost when pages are quiet). The
 regression suite also caught a real bug introduced during the restructure
 (passing an element instead of its rect to the media-overlap area helper),
 which was fixed before commit.
+
+
+## 2026-12-16 — top-level quotations are reading surfaces, not elevated panels
+
+The semantic-surface rule originally elevated all blockquotes to the palette
+panel colour. Live verification on a long-form reading site showed the reading site wraps entire
+chapters - and even summaries - in a bare `<blockquote>`
+with no article semantics anywhere in the ancestor chain, so the whole reading
+surface rendered in the elevated panel colour. In the Gilded palette that is a
+visible warm brown (#100d08) instead of the near-black base (#050403), which
+the user correctly reported as wrong.
+
+Long-form reading content IS the page, not chrome floating above it. Top-level
+quotations now use the base theme background: they still occlude page-authored
+background imagery behind text (the original purpose of the surface rules),
+but no longer tint the reading surface. Quotations nested inside other
+quotations keep the panel elevation so embedded quotes remain visually
+distinct. Articles remain panel-elevated for now: on card-based feeds the
+elevation is the intended card structure, and no reading-site regression has
+been observed there. Verified live: the reading site chapter text computes the base
+background colour. Shipped as 0.1.5 because 0.1.4 signing may already have
+been in progress.

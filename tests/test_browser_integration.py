@@ -526,6 +526,21 @@ class FirefoxIntegrationTests(unittest.TestCase):
             "rgb(0, 0, 0)",
         )
 
+    def test_reading_surfaces_use_base_background(self):
+        self.open_fixture()
+        chapter_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('chapter-text')).backgroundColor"
+        )
+        self.assertEqual(chapter_bg, "rgb(0, 0, 0)")
+        nested_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('nested-quote')).backgroundColor"
+        )
+        self.assertEqual(nested_bg, "rgb(13, 13, 13)")
+        article_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('article-card')).backgroundColor"
+        )
+        self.assertEqual(article_bg, "rgb(13, 13, 13)")
+
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()
         panel_bg = self.driver.execute_script(

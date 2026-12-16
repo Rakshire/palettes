@@ -81,15 +81,18 @@ Initial standalone implementation.
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
 - Current verified development archive: `dist/palette-themes-0.1.3.xpi`,
-  SHA-256 `eb6918132556940a1b18d96ed3dd90eb6ed5fe154a0fa3c38520ec296d5e8ffa`.
-  This 0.1.4 archive is unsigned and must be submitted to Mozilla signing before
+  SHA-256 `50e83710a32761872b9ce9dfe0e716e1d084ed8b72cf7cf259276a227cf03f7f`.
+  This 0.1.5 archive is unsigned and must be submitted to Mozilla signing before
   permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
   (approved on AMO with correct Firefox + Firefox for Android 144.0–*
   compatibility) is the current working Android baseline. Archives under
   `dist/` are local build artifacts and intentionally not committed.
-- Test state: 21 static tests and 27 Firefox integration tests passing.
+- Test state: 21 static tests and 28 Firefox integration tests passing.
 - Version note: the performance audit work ships as 0.1.4 because 0.1.3 was
-  already submitted to AMO before the audit completed.
+  already submitted to AMO before the audit completed. The reading-surface
+  background fix (top-level quotations use the base background) then shipped
+  as 0.1.5 to avoid two different binaries sharing the 0.1.4 version while
+  signing was in progress.
 - Performance state: mutation-workload benchmarks show zero inline-style
   overhead and roughly 25 microseconds worst-case cost per heavy mutation
   batch with all compatibility fixes enabled; zero cost when pages are quiet.
@@ -101,7 +104,7 @@ Initial standalone implementation.
 1. Submit `dist/palette-themes-0.1.3.xpi` through the same Mozilla unlisted
    signing flow when the user is ready; Android compatibility is derived from
    the manifest automatically (verified with 0.1.2).
-2. Install the signed 0.1.4 file on Android/IronFox and re-test Google mobile
+2. Install the signed 0.1.5 file on Android/IronFox and re-test Google mobile
    search specifically: tapping the search box should show the suggestion layer
    opaquely, and search results must not bleed through. Also watch other
    autocomplete/overlay interfaces. Record results in `FINDINGS.md`.
