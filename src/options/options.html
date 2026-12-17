@@ -78,6 +78,23 @@
       <p id="noExclusions" class="help-text">No sites are currently excluded.</p>
     </section>
 
+    <section class="card" aria-labelledby="overridesHeading">
+      <h2 id="overridesHeading">Per-site feature settings</h2>
+      <p class="help-text">
+        Override individual features for specific sites without changing the
+        global defaults. Adding a parent domain such as <code>example.com</code>
+        also covers its subdomains; more specific host entries win over parent
+        domains. The toolbar popup can set these for the site you are visiting.
+      </p>
+      <form id="addOverrideForm" class="inline-form">
+        <label class="visually-hidden" for="overrideInput">Hostname to customize</label>
+        <input id="overrideInput" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
+        <button type="submit">Add site</button>
+      </form>
+      <ul id="overrideList" class="override-list"></ul>
+      <p id="noOverrides" class="help-text">No sites have customized feature settings.</p>
+    </section>
+
     <section class="card" aria-labelledby="editorHeading">
       <h2 id="editorHeading">Custom theme editor</h2>
       <p class="help-text">

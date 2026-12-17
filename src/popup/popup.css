@@ -170,3 +170,41 @@ button:disabled {
 [hidden] {
   display: none !important;
 }
+
+.site-features {
+  border: none;
+  border-top: 1px solid var(--ui-border);
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+}
+
+.site-features legend {
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.8;
+  padding: 0;
+}
+
+.site-feature-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.78rem;
+  margin-top: 8px;
+  opacity: 0.8;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.link-button:hover {
+  opacity: 1;
+}

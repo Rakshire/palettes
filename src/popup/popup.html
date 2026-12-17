@@ -50,6 +50,26 @@
       <p id="currentHost" class="host-name">Unavailable</p>
       <button id="siteToggle" type="button">Disable on this site</button>
       <p id="siteNote" class="note"></p>
+      <fieldset id="siteFeatures" class="site-features">
+        <legend>Features on this site</legend>
+        <label class="site-feature-row" for="siteMediaBackdrop">
+          <input id="siteMediaBackdrop" type="checkbox">
+          <span>Image backing</span>
+        </label>
+        <label class="site-feature-row" for="siteStripBackgroundImages">
+          <input id="siteStripBackgroundImages" type="checkbox">
+          <span>Strip CSS backgrounds</span>
+        </label>
+        <label class="site-feature-row" for="siteMaskIconFix">
+          <input id="siteMaskIconFix" type="checkbox">
+          <span>Keep mask icons visible</span>
+        </label>
+        <label class="site-feature-row" for="siteOverlayFix">
+          <input id="siteOverlayFix" type="checkbox">
+          <span>Keep overlays readable</span>
+        </label>
+        <button id="siteOverridesReset" class="link-button" type="button" hidden>Reset site customizations</button>
+      </fieldset>
     </section>
 
     <button id="openOptions" class="secondary-action" type="button">Theme editor and settings</button>

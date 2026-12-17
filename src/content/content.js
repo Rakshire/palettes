@@ -422,14 +422,15 @@
   }
 
   function applySettings(settings) {
-    maskIconFixEnabled = Boolean(settings.maskIconFix);
-    overlayFixEnabled = Boolean(settings.overlayFix);
+    const features = PT.resolveHostFeatures(window.location.hostname, settings);
+    maskIconFixEnabled = Boolean(features.maskIconFix);
+    overlayFixEnabled = Boolean(features.overlayFix);
     const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
     if (!settings.enabled || excluded) {
       clearTheme();
       return;
     }
-    const applied = applyTheme(PT.resolveTheme(settings), settings.mediaBackdrop, settings.stripBackgroundImages);
+    const applied = applyTheme(PT.resolveTheme(settings), features.mediaBackdrop, features.stripBackgroundImages);
     if (!applied) {
       return;
     }
@@ -682,7 +683,7 @@
       if (areaName !== "local") {
         return;
       }
-      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
+      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
       if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
         refresh();
       }

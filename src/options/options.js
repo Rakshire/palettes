@@ -13,6 +13,10 @@
     addExclusionForm: document.getElementById("addExclusionForm"),
     exclusionInput: document.getElementById("exclusionInput"),
     exclusionList: document.getElementById("exclusionList"),
+    addOverrideForm: document.getElementById("addOverrideForm"),
+    overrideInput: document.getElementById("overrideInput"),
+    overrideList: document.getElementById("overrideList"),
+    noOverrides: document.getElementById("noOverrides"),
     noExclusions: document.getElementById("noExclusions"),
     editorSource: document.getElementById("editorSourceSelect"),
     loadSource: document.getElementById("loadSource"),
@@ -90,6 +94,57 @@
       remove.textContent = "Remove";
       item.append(label, remove);
       elements.exclusionList.append(item);
+    }
+  }
+
+  const OVERRIDE_FEATURE_LABELS = Object.freeze({
+    mediaBackdrop: "Image backing",
+    stripBackgroundImages: "Strip CSS backgrounds",
+    maskIconFix: "Mask icons",
+    overlayFix: "Overlays readable",
+  });
+
+  function renderOverrides(currentSettings) {
+    elements.overrideList.replaceChildren();
+    const hosts = Object.keys(currentSettings.siteOverrides).sort();
+    elements.noOverrides.hidden = hosts.length > 0;
+
+    for (const host of hosts) {
+      const entry = currentSettings.siteOverrides[host];
+      const item = document.createElement("li");
+      item.className = "override-row";
+
+      const label = document.createElement("code");
+      label.className = "override-host";
+      label.textContent = host;
+      item.append(label);
+
+      for (const key of PT.FEATURE_OVERRIDE_KEYS) {
+        const field = document.createElement("label");
+        field.className = "override-field";
+        const caption = document.createElement("span");
+        caption.textContent = OVERRIDE_FEATURE_LABELS[key] || key;
+        const select = document.createElement("select");
+        select.dataset.host = host;
+        select.dataset.feature = key;
+        for (const [value, text] of [["default", "Default"], ["on", "On"], ["off", "Off"]]) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = text;
+          select.append(option);
+        }
+        select.value = typeof entry[key] === "boolean" ? (entry[key] ? "on" : "off") : "default";
+        field.append(caption, select);
+        item.append(field);
+      }
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary";
+      remove.dataset.removeHost = host;
+      remove.textContent = "Remove";
+      item.append(remove);
+      elements.overrideList.append(item);
     }
   }
 
@@ -284,6 +339,7 @@
     renderGeneral(settings);
     renderThemeSelects(settings, preferredEditorSource);
     renderExclusions(settings);
+    renderOverrides(settings);
     updateEditorButtons();
     if (reloadEditor || !editorDirty) {
       loadEditorSource(true);
@@ -344,6 +400,50 @@
     await browser.storage.local.set({
       excludedHosts: current.excludedHosts.filter((host) => host !== button.dataset.host),
     });
+  });
+
+  elements.addOverrideForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const host = PT.normalizeHost(elements.overrideInput.value);
+    if (!host) {
+      elements.overrideInput.setCustomValidity("Enter a hostname such as example.com");
+      elements.overrideInput.reportValidity();
+      return;
+    }
+    elements.overrideInput.setCustomValidity("");
+    const current = await PT.loadSettings();
+    if (!Object.prototype.hasOwnProperty.call(current.siteOverrides, host)) {
+      await browser.storage.local.set({ siteOverrides: { ...current.siteOverrides, [host]: {} } });
+    }
+    elements.overrideInput.value = "";
+  });
+
+  elements.overrideList.addEventListener("change", async (event) => {
+    const select = event.target.closest("select[data-host][data-feature]");
+    if (!select) {
+      return;
+    }
+    const current = await PT.loadSettings();
+    const siteOverrides = { ...current.siteOverrides };
+    const entry = { ...(siteOverrides[select.dataset.host] || {}) };
+    if (select.value === "default") {
+      delete entry[select.dataset.feature];
+    } else {
+      entry[select.dataset.feature] = select.value === "on";
+    }
+    siteOverrides[select.dataset.host] = entry;
+    await browser.storage.local.set({ siteOverrides });
+  });
+
+  elements.overrideList.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-remove-host]");
+    if (!button) {
+      return;
+    }
+    const current = await PT.loadSettings();
+    const siteOverrides = { ...current.siteOverrides };
+    delete siteOverrides[button.dataset.removeHost];
+    await browser.storage.local.set({ siteOverrides });
   });
 
   elements.loadSource.addEventListener("click", () => {
@@ -459,7 +559,7 @@
     if (areaName !== "local") {
       return;
     }
-    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
+    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
     if (!watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       return;
     }

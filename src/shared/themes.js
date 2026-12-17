@@ -8,6 +8,15 @@
   const MEDIA_BACKDROP_ATTRIBUTE = "data-palette-themes-media-backdrop";
   const STORAGE_VERSION = 1;
 
+  /* Feature booleans that can be overridden per host. Site overrides are
+   * sparse: a key absent from a host entry inherits the global setting. */
+  const FEATURE_OVERRIDE_KEYS = Object.freeze([
+    "mediaBackdrop",
+    "maskIconFix",
+    "overlayFix",
+    "stripBackgroundImages",
+  ]);
+
   const PALETTE_KEYS = Object.freeze([
     "bg",
     "bg_alt",
@@ -178,6 +187,7 @@
     selectedThemeId: "builtin:true-black",
     customThemes: Object.freeze({}),
     excludedHosts: Object.freeze([]),
+    siteOverrides: Object.freeze({}),
   });
 
   const HEX_COLOR_RE = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/;
@@ -455,6 +465,7 @@
         : DEFAULT_SETTINGS.selectedThemeId,
       customThemes: {},
       excludedHosts: [],
+      siteOverrides: {},
     };
 
     if (source.customThemes && typeof source.customThemes === "object" && !Array.isArray(source.customThemes)) {
@@ -477,7 +488,45 @@
       }
     }
 
+    if (source.siteOverrides && typeof source.siteOverrides === "object" && !Array.isArray(source.siteOverrides)) {
+      for (const [rawHost, rawEntry] of Object.entries(source.siteOverrides)) {
+        const host = normalizeHost(rawHost);
+        if (!host || !rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
+          continue;
+        }
+        const clean = {};
+        for (const key of FEATURE_OVERRIDE_KEYS) {
+          if (typeof rawEntry[key] === "boolean") {
+            clean[key] = rawEntry[key];
+          }
+        }
+        settings.siteOverrides[host] = clean;
+      }
+    }
+
     return settings;
+  }
+
+  /* Effective feature values for a host: global settings overlaid with any
+   * matching per-host overrides. Matching follows the same parent-domain
+   * semantics as exclusions; when several entries match, more specific hosts
+   * win over parent domains. Runs once per settings refresh, never in scan or
+   * mutation hot paths, so its cost is negligible. */
+  function resolveHostFeatures(host, settings) {
+    const clean = sanitizeSettings(settings);
+    const effective = {
+      mediaBackdrop: clean.mediaBackdrop,
+      maskIconFix: clean.maskIconFix,
+      overlayFix: clean.overlayFix,
+      stripBackgroundImages: clean.stripBackgroundImages,
+    };
+    const matches = Object.keys(clean.siteOverrides)
+      .filter((entry) => hostMatches(host, entry))
+      .sort((a, b) => a.length - b.length);
+    for (const entry of matches) {
+      Object.assign(effective, clean.siteOverrides[entry]);
+    }
+    return effective;
   }
 
   function resolveTheme(settings) {
@@ -564,6 +613,8 @@
     normalizeHost,
     hostMatches,
     isHostExcluded,
+    resolveHostFeatures,
+    FEATURE_OVERRIDE_KEYS,
     cleanThemeName,
     sanitizeCustomTheme,
     sanitizeSettings,

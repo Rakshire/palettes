@@ -546,6 +546,45 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(table_bg, "rgb(13, 13, 13)")
 
+    def test_per_site_override_disables_overlay_fix(self):
+        self.set_extension_storage({"siteOverrides": {"127.0.0.1": {"overlayFix": False}}})
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-button').click()")
+        time.sleep(1.2)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(tagged)
+
+    def test_per_site_override_for_other_host_does_not_apply(self):
+        self.set_extension_storage({"siteOverrides": {"example.com": {"overlayFix": False}}})
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-overlay-button').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+
+    def test_per_site_override_enables_strip_backgrounds(self):
+        self.set_extension_storage({"siteOverrides": {"127.0.0.1": {"stripBackgroundImages": True}}})
+        self.open_fixture()
+        self.wait_for_activation()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return getComputedStyle(document.getElementById('css-image')).backgroundImage === 'none'"
+            )
+        )
+
+    def test_per_site_override_disables_media_backdrop(self):
+        self.set_extension_storage({"siteOverrides": {"127.0.0.1": {"mediaBackdrop": False}}})
+        self.open_fixture()
+        self.wait_for_activation()
+        active = self.driver.execute_script(
+            "return document.documentElement.hasAttribute('data-palette-themes-media-backdrop')"
+        )
+        self.assertFalse(active)
+
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()
         panel_bg = self.driver.execute_script(

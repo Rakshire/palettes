@@ -283,6 +283,20 @@ class ContentScriptTests(unittest.TestCase):
         for forbidden in ("getImageData", "drawImage", "backgroundColor", "computedStyle.color"):
             self.assertNotIn(forbidden, self.text)
 
+    def test_per_site_feature_overrides_are_wired(self):
+        shared = (ROOT / "src" / "shared" / "themes.js").read_text(encoding="utf-8")
+        for token in ("FEATURE_OVERRIDE_KEYS", "resolveHostFeatures", "siteOverrides"):
+            self.assertIn(token, shared)
+        content = (ROOT / "src" / "content" / "content.js").read_text(encoding="utf-8")
+        self.assertIn("resolveHostFeatures", content)
+        self.assertIn('"siteOverrides"', content)
+        popup = (ROOT / "src" / "popup" / "popup.html").read_text(encoding="utf-8")
+        for control in ("siteMediaBackdrop", "siteMaskIconFix", "siteOverlayFix", "siteStripBackgroundImages", "siteOverridesReset"):
+            self.assertIn(control, popup)
+        options = (ROOT / "src" / "options" / "options.html").read_text(encoding="utf-8")
+        for control in ("addOverrideForm", "overrideList"):
+            self.assertIn(control, options)
+
 
 class PackagingTests(unittest.TestCase):
     def test_build_archive_contains_runtime_only(self):

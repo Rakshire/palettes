@@ -474,3 +474,26 @@ initial commit, was already narrowed once for exactly this artifact class
 dark-on-transparent artwork (line art, diagrams) from disappearing on dark
 backgrounds; the grey halo behind transparent-margin logos is the accepted
 cost.
+
+
+## 2026-12-16 — per-site feature overrides instead of smarter global heuristics
+
+Investigating a photo-centric site surfaced a genuine
+design conflict: the site uses full-viewport photographic imagery with
+translucent message layers by design, while the overlay occlusion scan paints
+large layers opaque for readability. The two goals are irreconcilable through
+heuristics: protecting `<img>` elements in the overlay scan would break the
+Google mobile fix (search pages are full of content images the overlay must
+hide), and colour/alpha analysis to distinguish intentional translucency is
+forbidden by the project's structural-only constraint. The user-facing answer
+is control rather than cleverness: each feature toggle (media backing, CSS
+background stripping, mask icons, overlay readability) can now be overridden
+per host, sparse-overlaid on the global defaults, with parent-domain matching
+and more-specific-wins semantics shared with exclusions. The popup exposes the
+four features for the current site; the options page manages all entries with
+tri-state (default/on/off) selects. Cost is a few object lookups per settings
+refresh - nothing in scan or mutation hot paths - so the lightweight
+constraint is unaffected. Also verified during diagnosis: the Strip CSS
+backgrounds toggle only affects CSS background-images by design; photographic
+content rendered through `<img>` elements is intentionally never stripped,
+which is why the toggle has no visible effect on image-element-based sites.

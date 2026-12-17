@@ -15,6 +15,7 @@ custom properties selected by the user.
 - Six built-in palettes: True Black, Light, Terminal Green, Midnight Blue,
   Sepia Paper, and Gilded.
 - Global enable/disable and per-host exclusions.
+- Per-site feature overrides: tune individual compatibility features (image backing, CSS background stripping, mask icons, overlay readability) per host without changing global defaults, from the popup or the options page.
 - Theme editor with native colour pickers and direct hex input.
 - User-created themes saved in local extension storage.
 - Image-safe design: no inversion, filters, opacity changes, or blanket removal

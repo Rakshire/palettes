@@ -12,6 +12,14 @@
     currentHost: document.getElementById("currentHost"),
     siteToggle: document.getElementById("siteToggle"),
     siteNote: document.getElementById("siteNote"),
+    siteFeatures: document.getElementById("siteFeatures"),
+    siteOverridesReset: document.getElementById("siteOverridesReset"),
+    siteFeatureInputs: {
+      mediaBackdrop: document.getElementById("siteMediaBackdrop"),
+      maskIconFix: document.getElementById("siteMaskIconFix"),
+      overlayFix: document.getElementById("siteOverlayFix"),
+      stripBackgroundImages: document.getElementById("siteStripBackgroundImages"),
+    },
     openOptions: document.getElementById("openOptions"),
     status: document.getElementById("popupStatus"),
   };
@@ -63,6 +71,7 @@
       elements.siteToggle.disabled = true;
       elements.siteToggle.textContent = "Site control unavailable";
       elements.siteNote.textContent = "Firefox internal and restricted pages cannot be themed.";
+      elements.siteFeatures.hidden = true;
       return;
     }
 
@@ -74,6 +83,13 @@
     elements.siteNote.textContent = excluded
       ? `Excluded by: ${matches.join(", ")}`
       : "Exclusions apply immediately and can cover subdomains.";
+
+    elements.siteFeatures.hidden = false;
+    const effective = PT.resolveHostFeatures(currentHostname, settings);
+    for (const key of PT.FEATURE_OVERRIDE_KEYS) {
+      elements.siteFeatureInputs[key].checked = effective[key];
+    }
+    elements.siteOverridesReset.hidden = !settings.siteOverrides[currentHostname];
   }
 
   function render(settings) {
@@ -139,6 +155,39 @@
     toggleCurrentSite().catch((error) => setStatus(`Could not update site: ${error.message}`));
   });
 
+  async function setSiteFeatureOverride(featureKey, value) {
+    if (!currentHostname) {
+      return;
+    }
+    const settings = await PT.loadSettings();
+    const siteOverrides = { ...settings.siteOverrides };
+    const entry = { ...(siteOverrides[currentHostname] || {}) };
+    entry[featureKey] = value;
+    siteOverrides[currentHostname] = entry;
+    await savePatch({ siteOverrides });
+  }
+
+  async function resetSiteOverrides() {
+    if (!currentHostname) {
+      return;
+    }
+    const settings = await PT.loadSettings();
+    const siteOverrides = { ...settings.siteOverrides };
+    delete siteOverrides[currentHostname];
+    await savePatch({ siteOverrides });
+  }
+
+  for (const key of PT.FEATURE_OVERRIDE_KEYS) {
+    elements.siteFeatureInputs[key].addEventListener("change", () => {
+      setSiteFeatureOverride(key, elements.siteFeatureInputs[key].checked)
+        .catch((error) => setStatus(`Could not save site setting: ${error.message}`));
+    });
+  }
+
+  elements.siteOverridesReset.addEventListener("click", () => {
+    resetSiteOverrides().catch((error) => setStatus(`Could not reset site settings: ${error.message}`));
+  });
+
   elements.openOptions.addEventListener("click", () => {
     browser.runtime.openOptionsPage();
     window.close();
@@ -148,7 +197,7 @@
     if (areaName !== "local") {
       return;
     }
-    const watched = ["enabled", "mediaBackdrop", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts"];
+    const watched = ["enabled", "mediaBackdrop", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
     if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       refresh();
     }
