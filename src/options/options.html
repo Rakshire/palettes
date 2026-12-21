@@ -57,6 +57,17 @@
         structural check so those layers stay readable; it never analyses
         colours, images, or page content.
       </p>
+      <label class="check-row with-help" for="mediaOverlapFixToggle">
+        <input id="mediaOverlapFixToggle" type="checkbox">
+        <span>Surface content over map and media backdrops</span>
+      </label>
+      <p class="help-text control-help">
+        Compatibility mode, off by default. Some sites layer text columns over
+        large map or media backdrops and rely on opaque column backgrounds.
+        This uses a small local structural check to surface that content; it
+        never analyses colours, images, or page content. Best enabled per site
+        from the popup or the per-site settings below.
+      </p>
       <label class="field" for="activeThemeSelect">
         <span>Active theme</span>
         <select id="activeThemeSelect"></select>

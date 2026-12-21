@@ -19,6 +19,7 @@
       maskIconFix: document.getElementById("siteMaskIconFix"),
       overlayFix: document.getElementById("siteOverlayFix"),
       stripBackgroundImages: document.getElementById("siteStripBackgroundImages"),
+      mediaOverlapFix: document.getElementById("siteMediaOverlapFix"),
     },
     openOptions: document.getElementById("openOptions"),
     status: document.getElementById("popupStatus"),

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>media overlap fixture</title>
+  <style>
+    body { margin: 0; background: #ffffff; color: #111111; font-family: sans-serif; }
+    /* Faithful to map-backdrop layouts: a large positioned canvas early in the
+     * document, with in-flow content columns layered over it in paint order. */
+    #map-backdrop {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    #page-content {
+      position: relative;
+      z-index: auto;
+    }
+    #detail-column {
+      width: 58%;
+      min-height: 80vh;
+      padding: 24px;
+    }
+    #detail-column p { font-size: 18px; line-height: 1.5; }
+    #small-note { width: 120px; font-size: 12px; }
+    #video-backdrop {
+      position: fixed;
+      right: 0;
+      top: 0;
+      width: 40vw;
+      height: 40vh;
+    }
+    #video-caption-content {
+      position: relative;
+      margin-top: 10px;
+      width: 38%;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="map-backdrop" width="800" height="600"></canvas>
+  <div id="page-content">
+    <div id="detail-column">
+      <h1>3575 West Broadway</h1>
+      <p>Apartment building details and pricing text that must stay readable
+      over the map backdrop. This column relies on an opaque backing by design.</p>
+      <p id="small-note">Tiny note.</p>
+    </div>
+  </div>
+  <script>
+    // Paint the canvas so it has visible backing-like content.
+    const canvas = document.getElementById("map-backdrop");
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.fillStyle = "#a8c8a0";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  </script>
+</body>
+</html>

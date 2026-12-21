@@ -427,6 +427,13 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertIn(result["ownBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
         self.assertIn(result["pseudoBackground"], {"transparent", "rgba(0, 0, 0, 0)"})
 
+    def open_media_overlap_fixture(self):
+        self.driver.get(self.fixture_url("media-overlap.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+
     def open_overlay_fixture(self):
         self.driver.get(self.fixture_url("overlay.html"))
         WebDriverWait(self.driver, 10).until(
@@ -584,6 +591,53 @@ class FirefoxIntegrationTests(unittest.TestCase):
             "return document.documentElement.hasAttribute('data-palette-themes-media-backdrop')"
         )
         self.assertFalse(active)
+
+    def test_media_overlap_fix_off_by_default(self):
+        self.open_media_overlap_fixture()
+        time.sleep(1.2)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('detail-column').classList.contains('palette-themes-media-overlap-surface')"
+        )
+        self.assertFalse(tagged)
+        column_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('detail-column')).backgroundColor"
+        )
+        self.assertIn(column_bg, {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_media_overlap_fix_surfaces_content_over_canvas_backdrop(self):
+        self.set_extension_storage({"mediaOverlapFix": True})
+        self.open_media_overlap_fixture()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('detail-column').classList.contains('palette-themes-media-overlap-surface')"
+            )
+        )
+        column_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('detail-column')).backgroundColor"
+        )
+        self.assertEqual(column_bg, "rgb(0, 0, 0)")
+
+    def test_media_overlap_fix_can_be_enabled_per_site(self):
+        self.set_extension_storage({"siteOverrides": {"127.0.0.1": {"mediaOverlapFix": True}}})
+        self.open_media_overlap_fixture()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('detail-column').classList.contains('palette-themes-media-overlap-surface')"
+            )
+        )
+
+    def test_media_overlap_fix_never_covers_videos(self):
+        self.set_extension_storage({"mediaOverlapFix": True})
+        self.driver.get(self.fixture_url("video-overlap.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('video-caption-content').classList.contains('palette-themes-media-overlap-surface')"
+        )
+        self.assertFalse(tagged)
 
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()

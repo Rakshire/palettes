@@ -151,6 +151,14 @@ html[data-palette-themes-active="true"] body .palette-themes-overlay-surface {
   background-color: var(--pt-bg) !important;
 }
 
+/* In-flow content columns hit-test-proven to layer over large canvas/iframe
+ * backdrops (map widgets are the common case) receive the opaque base
+ * background so their text stays readable. Tagged only when the opt-in
+ * media-overlap compatibility feature is enabled. */
+html[data-palette-themes-active="true"] body .palette-themes-media-overlap-surface {
+  background-color: var(--pt-bg) !important;
+}
+
 html[data-palette-themes-active="true"] body a,
 html[data-palette-themes-active="true"] body a:link,
 html[data-palette-themes-active="true"] body a *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {

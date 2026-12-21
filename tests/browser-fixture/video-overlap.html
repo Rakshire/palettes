@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>video overlap fixture</title>
+  <style>
+    body { margin: 0; background: #ffffff; color: #111111; font-family: sans-serif; }
+    #video-backdrop {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    #video-caption-content {
+      position: relative;
+      width: 58%;
+      min-height: 80vh;
+      padding: 24px;
+    }
+    #video-caption-content p { font-size: 18px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <video id="video-backdrop"></video>
+  <div id="video-caption-content">
+    <h1>Player page</h1>
+    <p>Text layered over the video region. Videos are foreground content, so
+    the media-overlap scan must never treat them as backdrops.</p>
+  </div>
+</body>
+</html>

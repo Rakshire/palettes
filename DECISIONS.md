@@ -497,3 +497,27 @@ constraint is unaffected. Also verified during diagnosis: the Strip CSS
 backgrounds toggle only affects CSS background-images by design; photographic
 content rendered through `<img>` elements is intentionally never stripped,
 which is why the toggle has no visible effect on image-element-based sites.
+
+
+## 2026-12-17 — opt-in media-overlap surfacing for map-backdrop layouts
+
+Map-backed listing pages layer in-flow text columns over large map
+backdrops and rely on opaque column backgrounds for readability. This is a
+different gap from positioned overlays: the overlay scan only handles
+fixed/absolute layers, and the column content is ordinary static flow. The
+media protection question is also genuinely ambiguous here - painting content
+over media is correct-by-design for map backdrops but wrong for video
+players, and the two are structurally near-identical. The resolution is a new
+compatibility feature, off by default so nothing can regress: reverse
+hit-testing samples points inside large viewport-covering canvas/iframe
+elements and reads the hit-test stack for content layers above them, tagging
+the deepest content-bearing column candidate with the opaque base background.
+Video elements are deliberately excluded since players are foreground
+content. Per-site enablement through the existing override system is the
+intended usage. Two implementation lessons recorded: storage.local.get only
+returns keys present in the defaults object, so every new settings key must
+be added to DEFAULT_SETTINGS (not just the sanitizer); and large multi-part
+string replacements must each be verified, since two silent no-op replaces
+shipped an inert scan that integration tests then caught. Live verification
+against the listing site itself is blocked by PerimeterX bot-walling of headless
+browsers, so coverage is fixture-based pending user confirmation.

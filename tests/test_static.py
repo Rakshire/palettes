@@ -290,6 +290,19 @@ class ContentScriptTests(unittest.TestCase):
         content = (ROOT / "src" / "content" / "content.js").read_text(encoding="utf-8")
         self.assertIn("resolveHostFeatures", content)
         self.assertIn('"siteOverrides"', content)
+
+    def test_media_overlap_scan_is_bounded_structural_and_opt_in(self):
+        for token in (
+            "mediaOverlapFix",
+            "scanMediaOverlapSurfaces",
+            "palette-themes-media-overlap-surface",
+            "MEDIA_OVERLAP_MAX_MEDIA",
+            "clearMediaOverlapFixes",
+        ):
+            self.assertIn(token, self.text)
+        # Video elements are deliberately excluded: players are foreground
+        # content, never backdrops.
+        self.assertIn('MEDIA_OVERLAP_MEDIA_SELECTOR = "canvas,iframe"', self.text)
         popup = (ROOT / "src" / "popup" / "popup.html").read_text(encoding="utf-8")
         for control in ("siteMediaBackdrop", "siteMaskIconFix", "siteOverlayFix", "siteStripBackgroundImages", "siteOverridesReset"):
             self.assertIn(control, popup)

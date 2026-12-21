@@ -39,6 +39,22 @@
   ]);
   const OVERLAY_INTERACTIVE_SELECTOR = 'input,textarea,select,button,a[href],li,[role="option"],[role="menuitem"],[role="link"]';
   const OVERLAY_MEDIA_SELECTOR = "video,canvas,iframe,object,embed";
+  /* Reverse hit-testing for in-flow content layered over large canvas/iframe
+   * backdrops (maps are the common case). Video is deliberately excluded:
+   * videos are almost always foreground players rather than backdrops, and
+   * mistaking player overlap for backdrop overlap would recreate the media
+   * occlusion problem this feature cannot afford. */
+  const MEDIA_OVERLAP_SURFACE_CLASS = "palette-themes-media-overlap-surface";
+  const MEDIA_OVERLAP_MEDIA_SELECTOR = "canvas,iframe";
+  const MEDIA_OVERLAP_MIN_MEDIA_COVERAGE = 0.25;
+  const MEDIA_OVERLAP_MAX_MEDIA = 8;
+  const MEDIA_OVERLAP_MIN_WIDTH_RATIO = 0.35;
+  const MEDIA_OVERLAP_MIN_HEIGHT_RATIO = 0.25;
+  const MEDIA_OVERLAP_SAMPLE_OFFSETS = Object.freeze([
+    [0.5, 0.5],
+    [0.3, 0.4],
+    [0.7, 0.6],
+  ]);
   const STRIP_BG_IMAGES_ATTRIBUTE = "data-palette-themes-strip-bg-images";
   const ACTIVATION_GUARD_VARIABLES = Object.freeze(["--pt-bg", "--pt-fg", "--pt-link"]);
 
@@ -59,6 +75,8 @@
   let overlayScanTimer = 0;
   const pendingMaskScanRoots = new Set();
   const taggedOverlayElements = new Set();
+  const taggedMediaOverlapElements = new Set();
+  let mediaOverlapFixEnabled = false;
 
   function rootElement() {
     return document.documentElement;
@@ -105,12 +123,20 @@
     }
   }
 
+  function clearMediaOverlapFixes() {
+    for (const element of taggedMediaOverlapElements) {
+      element.classList.remove(MEDIA_OVERLAP_SURFACE_CLASS);
+    }
+    taggedMediaOverlapElements.clear();
+  }
+
   function clearOverlayFixes() {
     cancelPendingOverlayScan();
     for (const element of taggedOverlayElements) {
       element.classList.remove(OVERLAY_SURFACE_CLASS);
     }
     taggedOverlayElements.clear();
+    clearMediaOverlapFixes();
   }
 
   function viewportIntersectionArea(rect, viewportWidth, viewportHeight) {
@@ -197,9 +223,101 @@
    * browser's own hit-testing instead of walking the DOM. This finds exactly
    * the layers the user can see overlapping, in paint order, at trivial cost.
    * Structural checks only: no colours, pixels, or image contents are read. */
+  function viewportPointMediaStack(x, y) {
+    try {
+      return document.elementsFromPoint(x, y) || [];
+    } catch (_error) {
+      return [];
+    }
+  }
+
+  /* Detect in-flow content columns layered over large canvas/iframe backdrops
+   * and give them an opaque base-colour surface. The hit-test stack at points
+   * inside the media reveals exactly which content layers sit above it: any
+   * meaningful content-bearing element stacked over a backdrop-sized canvas or
+   * iframe only reads correctly with an opaque backing, because the site's own
+   * design assumed one. Candidate selection prefers deeper (smaller) content
+   * containers over page-wide wrappers so empty regions of large layout
+   * containers do not hide more of the backdrop than necessary. */
+  function scanMediaOverlapSurfaces(viewportWidth, viewportHeight) {
+    const surviving = new Set();
+    if (mediaOverlapFixEnabled) {
+      const viewportArea = viewportWidth * viewportHeight;
+      let mediaElements = [];
+      try {
+        mediaElements = Array.from(document.querySelectorAll(MEDIA_OVERLAP_MEDIA_SELECTOR));
+      } catch (_error) {
+        mediaElements = [];
+      }
+      let examined = 0;
+      for (const media of mediaElements) {
+        if (examined >= MEDIA_OVERLAP_MAX_MEDIA) {
+          break;
+        }
+        const mediaRect = media.getBoundingClientRect();
+        const mediaArea = rectArea(mediaRect);
+        if (mediaArea <= 0) {
+          continue;
+        }
+        const visibleArea = viewportIntersectionArea(mediaRect, viewportWidth, viewportHeight);
+        if (visibleArea / viewportArea < MEDIA_OVERLAP_MIN_MEDIA_COVERAGE) {
+          continue;
+        }
+        examined += 1;
+        for (const [fractionX, fractionY] of MEDIA_OVERLAP_SAMPLE_OFFSETS) {
+          const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(mediaRect.left + mediaRect.width * fractionX)));
+          const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(mediaRect.top + mediaRect.height * fractionY)));
+          const stack = viewportPointMediaStack(x, y);
+          const mediaIndex = stack.indexOf(media);
+          if (mediaIndex <= 0) {
+            /* Media absent from its own hit-test stack means something opaque
+             * already covers it there; nothing needs fixing. Index 0 means the
+             * media itself is topmost. */
+            continue;
+          }
+          for (const element of stack.slice(0, mediaIndex)) {
+            if (!element || element.nodeType !== 1) {
+              continue;
+            }
+            if (element.tagName === "HTML" || element.tagName === "BODY" || OVERLAY_MEDIA_TAGS.has(element.tagName)) {
+              continue;
+            }
+            if (element.contains(media)) {
+              continue;
+            }
+            const rect = element.getBoundingClientRect();
+            if (rect.width < mediaRect.width * MEDIA_OVERLAP_MIN_WIDTH_RATIO) {
+              continue;
+            }
+            if (rect.height < mediaRect.height * MEDIA_OVERLAP_MIN_HEIGHT_RATIO) {
+              continue;
+            }
+            if (!overlayHasMeaningfulContent(element)) {
+              continue;
+            }
+            surviving.add(element);
+            break;
+          }
+        }
+      }
+    }
+    for (const element of Array.from(taggedMediaOverlapElements)) {
+      if (!surviving.has(element) || !element.isConnected) {
+        taggedMediaOverlapElements.delete(element);
+        element.classList.remove(MEDIA_OVERLAP_SURFACE_CLASS);
+      }
+    }
+    for (const element of surviving) {
+      if (!element.classList.contains(MEDIA_OVERLAP_SURFACE_CLASS)) {
+        element.classList.add(MEDIA_OVERLAP_SURFACE_CLASS);
+      }
+      taggedMediaOverlapElements.add(element);
+    }
+  }
+
   function scanOverlaySurfaces() {
     const root = rootElement();
-    if (!overlayFixEnabled || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
+    if ((!overlayFixEnabled && !mediaOverlapFixEnabled) || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
       return;
     }
     const viewportWidth = window.innerWidth;
@@ -208,71 +326,75 @@
       return;
     }
 
-    const candidates = new Set(taggedOverlayElements);
-    for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
-      const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
-      const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
-      let stack = [];
-      try {
-        stack = document.elementsFromPoint(x, y) || [];
-      } catch (_error) {
-        continue;
+    if (overlayFixEnabled) {
+      const candidates = new Set(taggedOverlayElements);
+      for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
+        const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
+        const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
+        let stack = [];
+        try {
+          stack = document.elementsFromPoint(x, y) || [];
+        } catch (_error) {
+          continue;
+        }
+        for (const element of stack.slice(0, OVERLAY_MAX_STACK_PER_POINT)) {
+          candidates.add(element);
+        }
       }
-      for (const element of stack.slice(0, OVERLAY_MAX_STACK_PER_POINT)) {
-        candidates.add(element);
+
+      /* Media rects are snapshotted lazily: most scans find no candidate that
+       * passes the cheap structural checks, so the document-wide media query
+       * would usually be wasted work. */
+      const context = {
+        viewportWidth,
+        viewportHeight,
+        viewportArea: viewportWidth * viewportHeight,
+        mediaRects: null,
+      };
+      const finalists = [];
+      for (const element of candidates) {
+        if (qualifiesCheaplyAsOverlay(element, context)) {
+          finalists.push(element);
+        } else if (taggedOverlayElements.has(element)) {
+          taggedOverlayElements.delete(element);
+          element.classList.remove(OVERLAY_SURFACE_CLASS);
+        }
+      }
+      if (finalists.length > 0) {
+        const mediaRects = [];
+        try {
+          for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
+            mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
+          }
+        } catch (_error) {
+          mediaRects.length = 0;
+        }
+        context.mediaRects = mediaRects;
+        for (const element of finalists) {
+          const rect = element.getBoundingClientRect();
+          if (overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)) {
+            if (taggedOverlayElements.has(element)) {
+              taggedOverlayElements.delete(element);
+              element.classList.remove(OVERLAY_SURFACE_CLASS);
+            }
+            continue;
+          }
+          if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
+            element.classList.add(OVERLAY_SURFACE_CLASS);
+          }
+          taggedOverlayElements.add(element);
+        }
       }
     }
 
-    /* Media rects are snapshotted lazily: most scans find no candidate that
-     * passes the cheap structural checks, so the document-wide media query
-     * would usually be wasted work. */
-    const context = {
-      viewportWidth,
-      viewportHeight,
-      viewportArea: viewportWidth * viewportHeight,
-      mediaRects: null,
-    };
-    const finalists = [];
-    for (const element of candidates) {
-      if (qualifiesCheaplyAsOverlay(element, context)) {
-        finalists.push(element);
-      } else if (taggedOverlayElements.has(element)) {
-        taggedOverlayElements.delete(element);
-        element.classList.remove(OVERLAY_SURFACE_CLASS);
-      }
-    }
-    if (finalists.length > 0) {
-      const mediaRects = [];
-      try {
-        for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
-          mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
-        }
-      } catch (_error) {
-        mediaRects.length = 0;
-      }
-      context.mediaRects = mediaRects;
-      for (const element of finalists) {
-        const rect = element.getBoundingClientRect();
-        if (overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)) {
-          if (taggedOverlayElements.has(element)) {
-            taggedOverlayElements.delete(element);
-            element.classList.remove(OVERLAY_SURFACE_CLASS);
-          }
-          continue;
-        }
-        if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
-          element.classList.add(OVERLAY_SURFACE_CLASS);
-        }
-        taggedOverlayElements.add(element);
-      }
-    }
+    scanMediaOverlapSurfaces(viewportWidth, viewportHeight);
   }
 
   /* Throttled rather than debounced: pages with continuous mutations would
    * otherwise starve a debounced scan forever, leaving an open overlay
    * unpainted. Each scan is cheap by design. */
   function scheduleOverlayScan() {
-    if (!overlayFixEnabled || overlayScanTimer) {
+    if ((!overlayFixEnabled && !mediaOverlapFixEnabled) || overlayScanTimer) {
       return;
     }
     overlayScanTimer = setTimeout(() => {
@@ -288,12 +410,12 @@
    * Interaction-triggered scan bursts replace far costlier observation of
    * every inline-style mutation on the page. */
   function scheduleOverlayInteractionScan() {
-    if (!overlayFixEnabled) {
+    if (!overlayFixEnabled && !mediaOverlapFixEnabled) {
       return;
     }
     for (const delay of OVERLAY_INTERACTION_SCAN_DELAYS) {
       setTimeout(() => {
-        if (overlayFixEnabled) {
+        if (overlayFixEnabled || mediaOverlapFixEnabled) {
           scanOverlaySurfaces();
         }
       }, delay);
@@ -321,6 +443,7 @@
     stopActivationObserver();
     maskIconFixEnabled = false;
     overlayFixEnabled = false;
+    mediaOverlapFixEnabled = false;
     stopPageObserver();
     clearMaskIconFixes();
     clearOverlayFixes();
@@ -425,6 +548,7 @@
     const features = PT.resolveHostFeatures(window.location.hostname, settings);
     maskIconFixEnabled = Boolean(features.maskIconFix);
     overlayFixEnabled = Boolean(features.overlayFix);
+    mediaOverlapFixEnabled = Boolean(features.mediaOverlapFix);
     const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
     if (!settings.enabled || excluded) {
       clearTheme();
@@ -435,7 +559,7 @@
       return;
     }
 
-    if (maskIconFixEnabled || overlayFixEnabled) {
+    if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled) {
       ensurePageObserver();
     } else {
       stopPageObserver();
@@ -445,7 +569,7 @@
     } else {
       clearMaskIconFixes();
     }
-    if (overlayFixEnabled) {
+    if (overlayFixEnabled || mediaOverlapFixEnabled) {
       scheduleOverlayScan();
     } else {
       clearOverlayFixes();
@@ -582,7 +706,7 @@
 
   function ensurePageObserver() {
     const root = rootElement();
-    if (mutationObserver || !root || (!maskIconFixEnabled && !overlayFixEnabled)) {
+    if (mutationObserver || !root || (!maskIconFixEnabled && !overlayFixEnabled && !mediaOverlapFixEnabled)) {
       return;
     }
     if (document.readyState === "loading") {
@@ -590,7 +714,7 @@
         observerStartListenerRegistered = true;
         document.addEventListener("DOMContentLoaded", () => {
           observerStartListenerRegistered = false;
-          if (maskIconFixEnabled || overlayFixEnabled) {
+          if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled) {
             ensurePageObserver();
           }
         }, { once: true });
