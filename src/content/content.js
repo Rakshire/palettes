@@ -30,6 +30,7 @@
   const OVERLAY_MIN_TEXT_LENGTH = 2;
   const OVERLAY_MAX_STACK_PER_POINT = 24;
   const OVERLAY_MEDIA_TAGS = new Set(["VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED"]);
+  const OVERLAY_SCRIM_MIN_COVERAGE = 0.5;
   const OVERLAY_SAMPLE_POINTS = Object.freeze([
     [0.5, 0.5],
     [0.25, 0.25],
@@ -175,6 +176,44 @@
         continue;
       }
       if (rectangleIntersectionArea(rect, entry.rect) / area > 0.2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* A large empty positioned layer beneath a candidate in the hit-test stack
+   * is a modal scrim: the design already occludes everything below it, so
+   * media hidden behind the scrim needs no protection and the modal may be
+   * painted. Ancestors and descendants of the candidate are not scrims -
+   * ancestors include the full-viewport layout wrappers every SPA carries,
+   * and descendants are part of the candidate itself. */
+  function hasBackingScrim(element, stack, context) {
+    const candidateIndex = stack.indexOf(element);
+    if (candidateIndex < 0) {
+      return false;
+    }
+    for (const below of stack.slice(candidateIndex + 1)) {
+      if (!below || below.nodeType !== 1 || OVERLAY_MEDIA_TAGS.has(below.tagName)) {
+        continue;
+      }
+      if (below.contains(element) || element.contains(below)) {
+        continue;
+      }
+      let style;
+      try {
+        style = getComputedStyle(below);
+      } catch (_error) {
+        continue;
+      }
+      if (style.position !== "fixed" && style.position !== "absolute") {
+        continue;
+      }
+      const coverage = viewportIntersectionArea(below.getBoundingClientRect(), context.viewportWidth, context.viewportHeight) / context.viewportArea;
+      if (coverage < OVERLAY_SCRIM_MIN_COVERAGE) {
+        continue;
+      }
+      if (!overlayHasMeaningfulContent(below)) {
         return true;
       }
     }
@@ -336,7 +375,13 @@
     }
 
     if (overlayFixEnabled) {
-      const candidates = new Set(taggedOverlayElements);
+      /* Candidates remember the first hit-test stack they appeared in: the
+       * stack is the only record of what lies beneath them, which the scrim
+       * exemption needs. */
+      const candidates = new Map();
+      for (const element of taggedOverlayElements) {
+        candidates.set(element, null);
+      }
       for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
         const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
         const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
@@ -347,7 +392,12 @@
           continue;
         }
         for (const element of stack.slice(0, OVERLAY_MAX_STACK_PER_POINT)) {
-          candidates.add(element);
+          /* Pre-seeded tagged elements enter with a null stack; recording the
+           * real stack for them matters because the scrim exemption cannot be
+           * evaluated without one, and requalification must not strip tags. */
+          if (candidates.get(element) == null) {
+            candidates.set(element, stack);
+          }
         }
       }
 
@@ -361,9 +411,9 @@
         mediaRects: null,
       };
       const finalists = [];
-      for (const element of candidates) {
+      for (const [element, stack] of candidates) {
         if (qualifiesCheaplyAsOverlay(element, context)) {
-          finalists.push(element);
+          finalists.push({ element, stack });
         } else if (taggedOverlayElements.has(element)) {
           taggedOverlayElements.delete(element);
           element.classList.remove(OVERLAY_SURFACE_CLASS);
@@ -373,15 +423,32 @@
         const mediaRects = [];
         try {
           for (const media of document.querySelectorAll(OVERLAY_MEDIA_SELECTOR)) {
-            mediaRects.push({ element: media, rect: media.getBoundingClientRect() });
+            const rect = media.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) {
+              continue;
+            }
+            /* Invisible media shows nothing, so there is nothing to protect:
+             * hidden media must not block overlay surfacing. */
+            let mediaStyle;
+            try {
+              mediaStyle = getComputedStyle(media);
+            } catch (_error) {
+              continue;
+            }
+            if (mediaStyle.visibility === "hidden" || mediaStyle.visibility === "collapse") {
+              continue;
+            }
+            mediaRects.push({ element: media, rect });
           }
         } catch (_error) {
           mediaRects.length = 0;
         }
         context.mediaRects = mediaRects;
-        for (const element of finalists) {
+        for (const { element, stack } of finalists) {
           const rect = element.getBoundingClientRect();
-          if (overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)) {
+          const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
+            && (!stack || !hasBackingScrim(element, stack, context));
+          if (protectedByMedia) {
             if (taggedOverlayElements.has(element)) {
               taggedOverlayElements.delete(element);
               element.classList.remove(OVERLAY_SURFACE_CLASS);

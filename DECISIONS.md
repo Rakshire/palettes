@@ -532,3 +532,25 @@ tagged the listing site column overlaps only about half the map), so geometric c
 cleanly separates independent content from media component chrome. The browser
 console diagnostic snippets the user ran were what made this possible; live
 structural data beats speculation when bot-walls block direct probing.
+
+## 2026-12-21 — scrim-backed modals are exempt from media protection
+
+The listing site's filters lightbox overlaps the map iframe by more than half its
+area, so the overlay scan's media protection refused to paint it and the panel
+stayed unreadably transparent. The protection exists for video players, whose
+endscreens and control layers must never become opaque; but a modal lightbox
+is a different design contract: its backing scrim already occludes the entire
+page by design, so painting the panel cannot hide anything the design meant
+to keep visible. The scan now records each hit-test candidate's stack and
+exempts finalists that have a backing scrim - a positioned, viewport-covering
+(>=50%), content-free element beneath the candidate that neither contains nor
+is contained by it. The ancestor exclusion is load-bearing: without it, the
+full-viewport layout wrappers every SPA carries would qualify as scrims and
+gut the protection entirely. Two adjacent fixes shipped with it: invisible
+media (visibility:hidden/collapse) no longer counts for protection since
+hidden media shows nothing worth protecting, and a tag/untag flapping bug
+introduced in the stack-tracking restructure - pre-seeded tagged candidates
+never had their stack re-recorded, so the exemption could not be evaluated on
+subsequent scans and tags stripped depending on scan parity. Verified against
+the live listing site in map view with the real map iframe present; regression
+fixtures cover scrim-backed painting, unscrimped protection, and hidden media.

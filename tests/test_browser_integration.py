@@ -518,6 +518,60 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertFalse(tagged)
 
+    def test_overlay_scan_paints_scrim_backed_modal_over_media(self):
+        self.driver.get(self.fixture_url("overlay-media-modal.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        self.driver.execute_script("document.getElementById('open-modal').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('modal-panel').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        self.assertEqual(
+            self.driver.execute_script(
+                "return getComputedStyle(document.getElementById('modal-panel')).backgroundColor"
+            ),
+            "rgb(0, 0, 0)",
+        )
+        scrim_tagged = self.driver.execute_script(
+            "return document.getElementById('modal-scrim').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(scrim_tagged)
+
+    def test_overlay_scan_protects_unscrimped_panels_over_media(self):
+        self.driver.get(self.fixture_url("overlay-media-modal.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        self.driver.execute_script("document.getElementById('open-bare').click()")
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('bare-panel').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(tagged)
+
+    def test_overlay_scan_ignores_hidden_media(self):
+        self.driver.get(self.fixture_url("overlay-media-modal.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        self.driver.execute_script(
+            """
+            document.getElementById('map-backdrop').style.visibility = 'hidden';
+            document.getElementById('open-bare').click();
+            """
+        )
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('bare-panel').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+
     def test_inline_style_overlay_is_caught_by_interaction_scan(self):
         self.open_overlay_fixture()
         self.driver.execute_script("document.getElementById('open-overlay-inline-style').click()")

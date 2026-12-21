@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>overlay over media fixture</title>
+  <style>
+    body { margin: 0; background: #ffffff; color: #111111; font-family: sans-serif; }
+    /* Large media backdrop, as in map-view search interfaces. */
+    #map-backdrop {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    /* Modal lightbox over the media: large positioned panel with real form
+     * content, backed by an empty full-viewport scrim. The scrim is what makes
+     * painting it safe: the page beneath is design-occluded already. */
+    #modal-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1001;
+      background: rgba(255, 255, 255, 0.8);
+      display: none;
+    }
+    #modal-panel {
+      position: absolute;
+      left: 10%;
+      top: 8%;
+      width: 80%;
+      height: 62%;
+      z-index: 1002;
+      background: #ffffff;
+      padding: 16px;
+      display: none;
+    }
+    /* Same panel without any scrim: media protection must still apply. */
+    #bare-panel {
+      position: absolute;
+      left: 10%;
+      top: 8%;
+      width: 80%;
+      height: 62%;
+      z-index: 1002;
+      background: #ffffff;
+      padding: 16px;
+      display: none;
+    }
+    #modal-scrim.open, #modal-panel.open, #bare-panel.open { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="map-backdrop" width="800" height="600"></canvas>
+  <button id="open-modal" type="button">open scrim-backed modal</button>
+  <button id="open-bare" type="button">open bare panel</button>
+  <div id="modal-scrim" aria-hidden="true"></div>
+  <div id="modal-panel">
+    <h2>Filters</h2>
+    <p>Transaction type, price range, beds and baths filters that rely on an
+    opaque backing because the design occludes the page beneath.</p>
+    <input value="test">
+  </div>
+  <div id="bare-panel">
+    <h2>Bare panel</h2>
+    <p>Panel content overlapping media without any backing scrim.</p>
+    <input value="test">
+  </div>
+  <script>
+    const canvas = document.getElementById("map-backdrop");
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.fillStyle = "#a8c8a0";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    document.getElementById("open-modal").addEventListener("click", () => {
+      document.getElementById("modal-scrim").classList.add("open");
+      document.getElementById("modal-panel").classList.add("open");
+    });
+    document.getElementById("open-bare").addEventListener("click", () => {
+      document.getElementById("bare-panel").classList.add("open");
+    });
+  </script>
+</body>
+</html>
