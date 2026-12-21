@@ -521,3 +521,14 @@ string replacements must each be verified, since two silent no-op replaces
 shipped an inert scan that integration tests then caught. Live verification
 against the listing site itself is blocked by PerimeterX bot-walling of headless
 browsers, so coverage is fixture-based pending user confirmation.
+
+Follow-up correction after user diagnostics on the live listing site: the scan tagged a
+map-internal overlay layer (parcel/tile chrome sharing the media rect exactly,
+painted above the iframe in stacking order), which erased the map itself - the
+backdrop the feature exists to keep visible. Candidates whose intersection
+with the media covers 90% or more of the media rect are now excluded.
+Legitimate content columns extend beyond the media bounds (the correctly
+tagged the listing site column overlaps only about half the map), so geometric coverage
+cleanly separates independent content from media component chrome. The browser
+console diagnostic snippets the user ran were what made this possible; live
+structural data beats speculation when bot-walls block direct probing.

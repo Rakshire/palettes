@@ -639,6 +639,20 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertFalse(tagged)
 
+    def test_media_overlap_fix_never_tags_media_internal_layers(self):
+        self.set_extension_storage({"mediaOverlapFix": True})
+        self.open_media_overlap_fixture()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('detail-column').classList.contains('palette-themes-media-overlap-surface')"
+            )
+        )
+        time.sleep(1.0)
+        internal_tagged = self.driver.execute_script(
+            "return document.getElementById('map-internal-overlay').classList.contains('palette-themes-media-overlap-surface')"
+        )
+        self.assertFalse(internal_tagged)
+
     def test_floating_role_surfaces_receive_panel_background(self):
         self.open_overlay_fixture()
         panel_bg = self.driver.execute_script(

@@ -38,10 +38,22 @@
       width: 38%;
       padding: 8px;
     }
+    /* Faithful to the listing site's structure: map components carry internal overlay
+     * layers (tile panes, parcel boundaries) matching the media rect exactly,
+     * painted above the media in stacking order. Tagging one would erase the
+     * map itself. */
+    #map-internal-overlay {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+    }
   </style>
 </head>
 <body>
   <canvas id="map-backdrop" width="800" height="600"></canvas>
+  <div id="map-internal-overlay"><svg width="200" height="200"><rect width="200" height="200" fill="none" stroke="blue"/></svg><button type="button">zoom</button></div>
   <div id="page-content">
     <div id="detail-column">
       <h1>3575 West Broadway</h1>

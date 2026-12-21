@@ -50,6 +50,7 @@
   const MEDIA_OVERLAP_MAX_MEDIA = 8;
   const MEDIA_OVERLAP_MIN_WIDTH_RATIO = 0.35;
   const MEDIA_OVERLAP_MIN_HEIGHT_RATIO = 0.25;
+  const MEDIA_OVERLAP_MAX_MEDIA_COVERAGE = 0.9;
   const MEDIA_OVERLAP_SAMPLE_OFFSETS = Object.freeze([
     [0.5, 0.5],
     [0.3, 0.4],
@@ -290,6 +291,14 @@
               continue;
             }
             if (rect.height < mediaRect.height * MEDIA_OVERLAP_MIN_HEIGHT_RATIO) {
+              continue;
+            }
+            /* A candidate covering nearly all of the media is the media's own
+             * chrome (tile panes, boundary layers) rather than independent
+             * content; painting it would erase the backdrop the feature exists
+             * to keep visible. Legitimate overlapping columns extend beyond
+             * the media's bounds. */
+            if (rectangleIntersectionArea(rect, mediaRect) / mediaArea >= MEDIA_OVERLAP_MAX_MEDIA_COVERAGE) {
               continue;
             }
             if (!overlayHasMeaningfulContent(element)) {

@@ -80,21 +80,22 @@ Initial standalone implementation.
   The signed 0.1.0 file downloaded by the user was
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.3.xpi`,
-  SHA-256 `1e7a9a25d2a2dde1b9b5c19bcd99a444c4826bab4ecacf6b5d7d8768fa54607e`.
-  This 0.1.8 archive is unsigned and must be submitted to Mozilla signing before
+- Current verified development archive: `dist/palette-themes-0.1.9.xpi`,
+  SHA-256 `a7d05b6f6fa69ef1f81f4c8bf8a94f1e117f38e960b22d08c9e1877324db74ed`.
+  This archive is unsigned and must be submitted to Mozilla signing before
   permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
   (approved on AMO with correct Firefox + Firefox for Android 144.0–*
   compatibility) is the current working Android baseline. Archives under
   `dist/` are local build artifacts and intentionally not committed.
-- Test state: 23 static tests and 36 Firefox integration tests passing.
+- Test state: 23 static tests and 37 Firefox integration tests passing.
 - Version note: the performance audit work ships as 0.1.4 because 0.1.3 was
   already submitted to AMO before the audit completed. The reading-surface
   background fix (top-level quotations use the base background) then shipped
   as 0.1.5 to avoid two different binaries sharing the 0.1.4 version while
   signing was in progress, the article/reading-surface correction shipped
   as 0.1.6 for the same reason, and per-site feature overrides shipped as
-  0.1.7, and the opt-in media-overlap surfacing feature shipped as 0.1.8.
+  0.1.7, the opt-in media-overlap surfacing feature shipped as 0.1.8, and the
+  media-internal-chrome exclusion for that scan shipped as 0.1.9.
 - Performance state: mutation-workload benchmarks show zero inline-style
   overhead and roughly 25 microseconds worst-case cost per heavy mutation
   batch with all compatibility fixes enabled; zero cost when pages are quiet.
@@ -103,10 +104,10 @@ Initial standalone implementation.
 
 ## Next steps
 
-1. Submit `dist/palette-themes-0.1.3.xpi` through the same Mozilla unlisted
+1. Submit `dist/palette-themes-0.1.9.xpi` through the same Mozilla unlisted
    signing flow when the user is ready; Android compatibility is derived from
    the manifest automatically (verified with 0.1.2).
-2. Install the signed 0.1.8 file on Android/IronFox and re-test Google mobile
+2. Install the signed 0.1.9 file on Android/IronFox and re-test Google mobile
    search specifically: tapping the search box should show the suggestion layer
    opaquely, and search results must not bleed through. Also watch other
    autocomplete/overlay interfaces. Record results in `FINDINGS.md`.
