@@ -221,6 +221,13 @@ class ContentCssTests(unittest.TestCase):
             self.assertIn(tag, self.css)
         self.assertIn(":not(:where(img, picture, video, canvas, svg, iframe, object, embed))", self.css)
 
+    def test_aria_hidden_elements_are_excluded_from_surfaces(self):
+        self.assertIn(
+            'body [aria-hidden="true"]',
+            self.css,
+            "aria-hidden elements must never receive surface backgrounds",
+        )
+
     def test_core_theme_surfaces_are_variable_driven(self):
         for token in (
             "color-scheme: var(--pt-color-scheme)",

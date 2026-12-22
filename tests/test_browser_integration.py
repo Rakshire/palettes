@@ -572,6 +572,23 @@ class FirefoxIntegrationTests(unittest.TestCase):
             )
         )
 
+    def test_aria_hidden_closed_drawer_is_never_a_surface(self):
+        self.open_overlay_fixture()
+        time.sleep(1.0)
+        drawer_bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('closed-drawer')).backgroundColor"
+        )
+        self.assertIn(drawer_bg, {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_drawer_becomes_surface_when_aria_hidden_removed(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script("document.getElementById('open-drawer-button').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return getComputedStyle(document.getElementById('closed-drawer')).backgroundColor === 'rgb(13, 13, 13)'"
+            )
+        )
+
     def test_inline_style_overlay_is_caught_by_interaction_scan(self):
         self.open_overlay_fixture()
         self.driver.execute_script("document.getElementById('open-overlay-inline-style').click()")

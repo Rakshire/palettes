@@ -71,6 +71,16 @@
       z-index: 1;
       margin: 12px;
     }
+    /* Closed drawer shell, as component frameworks keep them mounted:
+     * full-viewport fixed, role=dialog + aria-modal, but aria-hidden with
+     * contents inert/off-screen and pointer-events none. Never a surface. */
+    #closed-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 1003;
+      pointer-events: none;
+      background: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -93,6 +103,10 @@
     <p>Small popup text</p>
   </div>
   <div id="empty-scrim" aria-hidden="true"></div>
+  <div id="closed-drawer" role="dialog" aria-modal="true" aria-hidden="true">
+    <div style="position:absolute;left:-400px;top:0;width:300px;">Drawer links</div>
+  </div>
+  <button id="open-drawer-button" type="button">Open drawer</button>
   <div id="search-overlay">
     <input id="overlay-input" value="test query">
     <ul>
@@ -108,6 +122,9 @@
       for (const id of ["search-overlay", "empty-scrim", "small-popup"]) {
         document.getElementById(id).classList.toggle("overlay-open");
       }
+    });
+    document.getElementById("open-drawer-button").addEventListener("click", () => {
+      document.getElementById("closed-drawer").removeAttribute("aria-hidden");
     });
     document.getElementById("open-overlay-inline-style").addEventListener("click", () => {
       /* Programmatic inline-style opening: produces no class or childList

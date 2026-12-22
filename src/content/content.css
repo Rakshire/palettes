@@ -142,6 +142,17 @@ html[data-palette-themes-active="true"] body :is([role="menu"], [role="listbox"]
   color: var(--pt-fg) !important;
 }
 
+/* Elements hidden from the accessibility tree are not presented surfaces.
+ * Component frameworks routinely keep closed dialogs and drawers mounted:
+ * full-viewport fixed shells carrying role="dialog"/aria-modal whose contents
+ * are inert or translated off-screen, relying on transparency while closed.
+ * Painting them produced opaque viewport-sized blankets over the entire page.
+ * When the component actually opens, aria-hidden flips off and the surface
+ * rules above re-apply normally. */
+html[data-palette-themes-active="true"] body [aria-hidden="true"] {
+  background-color: transparent !important;
+}
+
 /* Large positioned overlay surfaces detected by the bounded occlusion scan in
  * the content script. Full-screen search/suggestion layers and similar
  * takeover interfaces rely on an opaque backing to hide the page beneath them;

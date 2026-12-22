@@ -554,3 +554,23 @@ never had their stack re-recorded, so the exemption could not be evaluated on
 subsequent scans and tags stripped depending on scan parity. Verified against
 the live listing site in map view with the real map iframe present; regression
 fixtures cover scrim-backed painting, unscrimped protection, and hidden media.
+
+## 2026-12-21 — aria-hidden elements are never surfaces
+
+A news site rendered as a solid black page: its navigation drawer is a web
+component shell kept permanently mounted - full-viewport, fixed, z-index 1001,
+carrying role="dialog" and aria-modal="true" even when closed. The closed
+state is expressed through aria-hidden="true", inert contents translated
+off-screen, and pointer-events:none, while the shell itself remains technically
+visible-but-transparent. The floating-surface rule painted it the opaque panel
+colour, producing a viewport-sized black blanket over the entire article. This
+pattern is not site-specific: component frameworks (MUI, Angular CDK, web
+components) routinely keep closed dialogs and drawers mounted in the DOM. The
+resolution is declarative and general: elements hidden from the accessibility
+tree are never surfaces, expressed as a single transparent-background override
+placed after the surface rules so it wins equal-specificity cascade ties. The
+behaviour is self-correcting by design - when the component actually opens,
+aria-hidden flips off and the surface rules re-apply, so open drawers and
+dialogs still receive their opaque backing. Verified live on the affected
+article; regression coverage proves closed drawer shells stay transparent and
+become surfaces when aria-hidden is removed.
