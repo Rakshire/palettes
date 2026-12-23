@@ -574,3 +574,40 @@ aria-hidden flips off and the surface rules re-apply, so open drawers and
 dialogs still receive their opaque backing. Verified live on the affected
 article; regression coverage proves closed drawer shells stay transparent and
 become surfaces when aria-hidden is removed.
+
+## 2026-12-21 — systemic sweep fixes: shells, media-centric protection, lattice
+
+A twenty-site sweep (reference, news, video, social, ecommerce, search, apps)
+with paired extension/no-extension screenshots and structural probes surfaced
+three overlay-scan defects, each verified against live sites:
+
+1. Empty positioning shells were paintable. Consent frameworks (Ketch on
+   AccuWeather) mount full-viewport fixed wrappers whose content occupies one
+   small concentrated card; the wrapper qualified as an overlay and painting
+   it blanketed the page black. Candidates whose direct-child fill ratio is
+   under 5% are now excluded. The threshold sits far below sparse-but-legit
+   overlays (search overlays fill 16%+ through full-width inputs and lists)
+   because shell frameworks structurally rely on zero-size positioning
+   children - the ketch wrapper's only direct child is literally zero-height.
+
+2. Media protection was inverted. It measured how much of the candidate
+   overlapped media, so small floating cards over large players (stream
+   offline notices) were blocked even though painting them hides almost none
+   of the media. Protection is now media-centric: painting is blocked only
+   when the candidate covers 40% or more of the media element, which is the
+   harm actually being prevented. Endscreens covering players remain
+   protected; small corner cards are painted.
+
+3. The five-point quincunx lattice missed entire geometries - bottom consent
+   banners live below the lowest row, medium cards in the gaps. The scan now
+   samples a 16-point lattice with edge coverage; hit-testing is cheap and
+   the fill/scrim/media checks constrain what the wider net can catch. The
+   coverage threshold dropped from 35% to 12% for the same reason (CNN's
+   OneTrust banner is ~17% of viewport).
+
+Known limitation recorded from the sweep: text layers nested inside video
+player containers (twitch offline notices overlapping display text, CNN DRM
+card text) overlap within the player rather than as discrete positioned
+surfaces. Painting container backgrounds cannot fix intra-container layer
+ordering, and painting inside players is exactly what media protection
+exists to prevent. This class is out of scope by design.

@@ -589,6 +589,54 @@ class FirefoxIntegrationTests(unittest.TestCase):
             )
         )
 
+    def open_shell_fixture(self):
+        self.driver.get(self.fixture_url("overlay-shell.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+
+    def test_positioning_shell_is_never_painted(self):
+        self.open_shell_fixture()
+        time.sleep(1.5)
+        shell = self.driver.execute_script(
+            """
+            return {
+              tagged: document.getElementById('consent-shell').classList.contains('palette-themes-overlay-surface'),
+              bg: getComputedStyle(document.getElementById('consent-shell')).backgroundColor,
+            };
+            """
+        )
+        self.assertFalse(shell["tagged"])
+        self.assertIn(shell["bg"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_small_card_over_large_player_is_painted(self):
+        self.open_shell_fixture()
+        self.driver.execute_script("document.getElementById('open-offline').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('offline-card').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+
+    def test_endscreen_covering_player_is_still_protected(self):
+        self.open_shell_fixture()
+        self.driver.execute_script("document.getElementById('open-endscreen').click()")
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('endscreen').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(tagged)
+
+    def test_medium_banner_is_painted(self):
+        self.open_shell_fixture()
+        self.driver.execute_script("document.getElementById('open-banner').click()")
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('medium-banner').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+
     def test_inline_style_overlay_is_caught_by_interaction_scan(self):
         self.open_overlay_fixture()
         self.driver.execute_script("document.getElementById('open-overlay-inline-style').click()")

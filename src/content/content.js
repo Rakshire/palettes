@@ -26,18 +26,21 @@
   ].join(",");
   const MASK_SCAN_SELECTOR = `${MASK_ICON_CANDIDATE_SELECTOR},${MASK_ICON_CLASS_SELECTOR}`;
   const OVERLAY_SURFACE_CLASS = "palette-themes-overlay-surface";
-  const OVERLAY_MIN_COVERAGE = 0.35;
+  const OVERLAY_MIN_COVERAGE = 0.12;
+  const OVERLAY_MIN_FILL_RATIO = 0.05;
+  const OVERLAY_MEDIA_PROTECTION_RATIO = 0.4;
   const OVERLAY_MIN_TEXT_LENGTH = 2;
   const OVERLAY_MAX_STACK_PER_POINT = 24;
   const OVERLAY_MEDIA_TAGS = new Set(["VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED"]);
   const OVERLAY_SCRIM_MIN_COVERAGE = 0.5;
-  const OVERLAY_SAMPLE_POINTS = Object.freeze([
-    [0.5, 0.5],
-    [0.25, 0.25],
-    [0.75, 0.25],
-    [0.25, 0.75],
-    [0.75, 0.75],
-  ]);
+  /* A coarse quincunx misses entire classes of overlay geometry: bottom
+   * consent banners live below the lowest row, and medium floating cards sit
+   * in the lattice gaps. Sixteen points with edge coverage cost little - hit
+   * testing is the browser's own fast path - and the fill/scrim/media checks
+   * constrain what the wider net can catch. */
+  const OVERLAY_SAMPLE_POINTS = Object.freeze(
+    [0.1, 0.37, 0.63, 0.9].flatMap((fx) => [0.1, 0.37, 0.63, 0.9].map((fy) => [fx, fy]))
+  );
   const OVERLAY_INTERACTIVE_SELECTOR = 'input,textarea,select,button,a[href],li,[role="option"],[role="menuitem"],[role="link"]';
   const OVERLAY_MEDIA_SELECTOR = "video,canvas,iframe,object,embed";
   /* Reverse hit-testing for in-flow content layered over large canvas/iframe
@@ -170,12 +173,19 @@
     }
   }
 
+  /* Media protection is media-centric: what matters is how much of the media
+   * the candidate would cover, since painting the candidate hides at most its
+   * own footprint. Small floating cards over large players (stream offline
+   * notices, chat widgets) cover little of the media and desperately need
+   * their opaque backing; endscreens and control layers covering most of a
+   * player must still never be painted. */
   function overlaysExternalMedia(element, rect, area, mediaRects) {
     for (const entry of mediaRects) {
       if (element.contains(entry.element) || entry.rect.width <= 0 || entry.rect.height <= 0) {
         continue;
       }
-      if (rectangleIntersectionArea(rect, entry.rect) / area > 0.2) {
+      const mediaArea = rectArea(entry.rect);
+      if (mediaArea > 0 && rectangleIntersectionArea(rect, entry.rect) / mediaArea >= OVERLAY_MEDIA_PROTECTION_RATIO) {
         return true;
       }
     }
@@ -254,6 +264,23 @@
     }
     const coverage = viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) / context.viewportArea;
     if (coverage < OVERLAY_MIN_COVERAGE) {
+      return false;
+    }
+    /* Empty positioning shells are not surfaces: consent frameworks and
+     * component libraries mount full-viewport transparent wrappers whose
+     * content occupies a small concentrated region (a consent card in one
+     * corner), and painting the wrapper blankets the page. Real occlusion
+     * panels are filled by their content. Measured from direct child rects -
+     * layout siblings rarely overlap, so the area sum is a sound fill proxy. */
+    const area = rectArea(rect);
+    let filled = 0;
+    for (const child of element.children) {
+      filled += rectangleIntersectionArea(child.getBoundingClientRect(), rect);
+      if (filled >= area) {
+        break;
+      }
+    }
+    if (filled / area < OVERLAY_MIN_FILL_RATIO) {
       return false;
     }
     return overlayHasMeaningfulContent(element);
