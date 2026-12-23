@@ -20,6 +20,7 @@
       overlayFix: document.getElementById("siteOverlayFix"),
       stripBackgroundImages: document.getElementById("siteStripBackgroundImages"),
       mediaOverlapFix: document.getElementById("siteMediaOverlapFix"),
+      boxBorders: document.getElementById("siteBoxBorders"),
     },
     openOptions: document.getElementById("openOptions"),
     status: document.getElementById("popupStatus"),

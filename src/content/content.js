@@ -27,20 +27,44 @@
   const MASK_SCAN_SELECTOR = `${MASK_ICON_CANDIDATE_SELECTOR},${MASK_ICON_CLASS_SELECTOR}`;
   const OVERLAY_SURFACE_CLASS = "palette-themes-overlay-surface";
   const OVERLAY_MIN_COVERAGE = 0.12;
+  const OVERLAY_MIN_OCCLUSION_COVERAGE = 0.02;
   const OVERLAY_MIN_FILL_RATIO = 0.05;
   const OVERLAY_MEDIA_PROTECTION_RATIO = 0.4;
   const OVERLAY_MIN_TEXT_LENGTH = 2;
   const OVERLAY_MAX_STACK_PER_POINT = 24;
   const OVERLAY_MEDIA_TAGS = new Set(["VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED"]);
   const OVERLAY_SCRIM_MIN_COVERAGE = 0.5;
-  /* A coarse quincunx misses entire classes of overlay geometry: bottom
-   * consent banners live below the lowest row, and medium floating cards sit
-   * in the lattice gaps. Sixteen points with edge coverage cost little - hit
-   * testing is the browser's own fast path - and the fill/scrim/media checks
-   * constrain what the wider net can catch. */
+  /* A coarse lattice misses entire classes of overlay geometry: bottom
+   * consent banners live below the lowest row, and floating cards sit in the
+   * gaps. Twenty-five points with edge coverage cost little - hit testing is
+   * the browser's own fast path - and the fill/scrim/media checks constrain
+   * what the wider net can catch. */
   const OVERLAY_SAMPLE_POINTS = Object.freeze(
-    [0.1, 0.37, 0.63, 0.9].flatMap((fx) => [0.1, 0.37, 0.63, 0.9].map((fy) => [fx, fy]))
+    [0.06, 0.28, 0.5, 0.72, 0.94].flatMap((fx) => [0.06, 0.28, 0.5, 0.72, 0.94].map((fy) => [fx, fy]))
   );
+  /* Delimitation signals that survive background flattening: rounded corners,
+   * shadows, and pre-existing borders mark boxes the original design visually
+   * contained. Borderless flat containers are deliberately excluded - ringing
+   * every layout div would be noise. */
+  const BOX_BORDER_CLASS = "palette-themes-box-border";
+  const BOX_BORDER_MIN_COVERAGE = 0.002;
+  const BOX_BORDER_MAX_COVERAGE = 0.85;
+  const BOX_BORDER_MIN_RADIUS = 2;
+  const BOX_BORDER_EXCLUDED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "IMG", "SVG"]);
+  /* The flatten makes every element transparent; the only non-transparent
+   * backgrounds left come from the declarative surface repaint rules and the
+   * scan-tagged overlay classes. Matching those rules structurally therefore
+   * identifies already-backed boxes exactly - without ever reading a colour,
+   * which the extension's core invariant forbids. */
+  const BOX_BORDER_BACKED_SELECTOR = [
+    "dialog", "form", "fieldset", "pre", "table",
+    '[role="dialog"]', '[role="form"]', '[role="note"]',
+    "article", "blockquote", '[role="article"]',
+    "aside", "nav", '[role="navigation"]', "[data-sidebar]", '[data-slot="sidebar-inner"]',
+    '[role="menu"]', '[role="listbox"]', '[role="tooltip"]', '[role="alertdialog"]', '[aria-modal="true"]', "[popover]",
+    "code", "kbd", "samp", "mark",
+    ".palette-themes-overlay-surface", ".palette-themes-media-overlap-surface",
+  ].join(",");
   const OVERLAY_INTERACTIVE_SELECTOR = 'input,textarea,select,button,a[href],li,[role="option"],[role="menuitem"],[role="link"]';
   const OVERLAY_MEDIA_SELECTOR = "video,canvas,iframe,object,embed";
   /* Reverse hit-testing for in-flow content layered over large canvas/iframe
@@ -81,7 +105,9 @@
   const pendingMaskScanRoots = new Set();
   const taggedOverlayElements = new Set();
   const taggedMediaOverlapElements = new Set();
+  const taggedBoxBorderElements = new Set();
   let mediaOverlapFixEnabled = false;
+  let boxBordersEnabled = false;
 
   function rootElement() {
     return document.documentElement;
@@ -135,6 +161,13 @@
     taggedMediaOverlapElements.clear();
   }
 
+  function clearBoxBorderFixes() {
+    for (const element of taggedBoxBorderElements) {
+      element.classList.remove(BOX_BORDER_CLASS);
+    }
+    taggedBoxBorderElements.clear();
+  }
+
   function clearOverlayFixes() {
     cancelPendingOverlayScan();
     for (const element of taggedOverlayElements) {
@@ -142,6 +175,7 @@
     }
     taggedOverlayElements.clear();
     clearMediaOverlapFixes();
+    clearBoxBorderFixes();
   }
 
   function viewportIntersectionArea(rect, viewportWidth, viewportHeight) {
@@ -234,6 +268,37 @@
     return Math.max(0, rect.width) * Math.max(0, rect.height);
   }
 
+  /* Small floating layers need backing only when they actually occlude
+   * independent content - a transparent autocomplete panel floating over
+   * route results reads as overlapping garbage, while the same panel over an
+   * empty region is harmless. The hit-test stack answers this directly: what
+   * lies beneath the candidate at the sample point. Ancestors, descendants,
+   * media, and the document shell do not count as occluded content. */
+  function occludesIndependentContent(element, stack) {
+    if (!stack) {
+      return false;
+    }
+    const candidateIndex = stack.indexOf(element);
+    if (candidateIndex < 0) {
+      return false;
+    }
+    for (const below of stack.slice(candidateIndex + 1)) {
+      if (!below || below.nodeType !== 1) {
+        continue;
+      }
+      if (below.tagName === "HTML" || below.tagName === "BODY" || OVERLAY_MEDIA_TAGS.has(below.tagName)) {
+        continue;
+      }
+      if (below.contains(element) || element.contains(below)) {
+        continue;
+      }
+      if (overlayHasMeaningfulContent(below)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /* Cheap structural qualification, evaluated for every hit-test candidate.
    * The comparatively expensive media-overlap check runs only for finalists. */
   function qualifiesCheaplyAsOverlay(element, context) {
@@ -263,7 +328,7 @@
       return false;
     }
     const coverage = viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) / context.viewportArea;
-    if (coverage < OVERLAY_MIN_COVERAGE) {
+    if (coverage < OVERLAY_MIN_OCCLUSION_COVERAGE) {
       return false;
     }
     /* Empty positioning shells are not surfaces: consent frameworks and
@@ -390,9 +455,98 @@
     }
   }
 
+  /* Boxes the original design visually contained carry delimitation signals
+   * that survive background flattening: rounded corners, a shadow, or a
+   * pre-existing border. Already-backed boxes (semantic surfaces, tagged
+   * overlays) are excluded structurally - ringing them would duplicate a
+   * boundary they already have. */
+  function qualifiesAsBorderedBox(element, viewportWidth, viewportHeight) {
+    if (!element || element.nodeType !== 1 || !element.isConnected) {
+      return false;
+    }
+    if (element.tagName === "HTML" || element.tagName === "BODY" || BOX_BORDER_EXCLUDED_TAGS.has(element.tagName)) {
+      return false;
+    }
+    let style;
+    try {
+      style = getComputedStyle(element);
+    } catch (_error) {
+      return false;
+    }
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
+      return false;
+    }
+    if (Number.parseFloat(style.opacity) < 0.05) {
+      return false;
+    }
+    let alreadyBacked = false;
+    try {
+      alreadyBacked = element.matches(BOX_BORDER_BACKED_SELECTOR);
+    } catch (_error) {
+      alreadyBacked = false;
+    }
+    if (alreadyBacked) {
+      return false;
+    }
+    const rect = element.getBoundingClientRect();
+    if (rectArea(rect) <= 0) {
+      return false;
+    }
+    const coverage = viewportIntersectionArea(rect, viewportWidth, viewportHeight) / (viewportWidth * viewportHeight);
+    if (coverage < BOX_BORDER_MIN_COVERAGE || coverage > BOX_BORDER_MAX_COVERAGE) {
+      return false;
+    }
+    const hasRadius = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius]
+      .some((radius) => Number.parseFloat(radius) >= BOX_BORDER_MIN_RADIUS);
+    const hasShadow = style.boxShadow && style.boxShadow !== "none";
+    const hasBorder = ["Top", "Right", "Bottom", "Left"].some((side) => {
+      const width = Number.parseFloat(style[`border${side}Width`]);
+      const borderStyle = style[`border${side}Style`];
+      return width >= 1 && borderStyle !== "none" && borderStyle !== "hidden";
+    });
+    if (!hasRadius && !hasShadow && !hasBorder) {
+      return false;
+    }
+    return overlayHasMeaningfulContent(element);
+  }
+
+  /* Shares the overlay scan's lattice hit-test stacks: boxes large enough to
+   * need visual containment are hit constantly, and incremental cost is a
+   * handful of cheap style reads per scan. Missed-in-the-gaps small boxes are
+   * an accepted limitation of the bounded design. */
+  function scanBoxBorderSurfaces(latticeStacks, viewportWidth, viewportHeight) {
+    const surviving = new Set();
+    if (boxBordersEnabled) {
+      const examined = new Set();
+      for (const stack of latticeStacks) {
+        for (const element of stack) {
+          if (!element || element.nodeType !== 1 || examined.has(element)) {
+            continue;
+          }
+          examined.add(element);
+          if (qualifiesAsBorderedBox(element, viewportWidth, viewportHeight)) {
+            surviving.add(element);
+          }
+        }
+      }
+    }
+    for (const element of Array.from(taggedBoxBorderElements)) {
+      if (!surviving.has(element) || !element.isConnected) {
+        taggedBoxBorderElements.delete(element);
+        element.classList.remove(BOX_BORDER_CLASS);
+      }
+    }
+    for (const element of surviving) {
+      if (!element.classList.contains(BOX_BORDER_CLASS)) {
+        element.classList.add(BOX_BORDER_CLASS);
+      }
+      taggedBoxBorderElements.add(element);
+    }
+  }
+
   function scanOverlaySurfaces() {
     const root = rootElement();
-    if ((!overlayFixEnabled && !mediaOverlapFixEnabled) || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
+    if ((!overlayFixEnabled && !mediaOverlapFixEnabled && !boxBordersEnabled) || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
       return;
     }
     const viewportWidth = window.innerWidth;
@@ -401,14 +555,12 @@
       return;
     }
 
-    if (overlayFixEnabled) {
-      /* Candidates remember the first hit-test stack they appeared in: the
-       * stack is the only record of what lies beneath them, which the scrim
-       * exemption needs. */
-      const candidates = new Map();
-      for (const element of taggedOverlayElements) {
-        candidates.set(element, null);
-      }
+    /* Lattice hit-test stacks are collected once and shared by the overlay
+     * scan and the box-border scan: both consume exactly the layering the
+     * user can see, and the browser's hit-testing is the cheap part either
+     * way. */
+    const latticeStacks = [];
+    if (overlayFixEnabled || boxBordersEnabled) {
       for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
         const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
         const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
@@ -418,7 +570,20 @@
         } catch (_error) {
           continue;
         }
-        for (const element of stack.slice(0, OVERLAY_MAX_STACK_PER_POINT)) {
+        latticeStacks.push(stack.slice(0, OVERLAY_MAX_STACK_PER_POINT));
+      }
+    }
+
+    if (overlayFixEnabled) {
+      /* Candidates remember the first hit-test stack they appeared in: the
+       * stack is the only record of what lies beneath them, which the scrim
+       * exemption and the occlusion tier need. */
+      const candidates = new Map();
+      for (const element of taggedOverlayElements) {
+        candidates.set(element, null);
+      }
+      for (const stack of latticeStacks) {
+        for (const element of stack) {
           /* Pre-seeded tagged elements enter with a null stack; recording the
            * real stack for them matters because the scrim exemption cannot be
            * evaluated without one, and requalification must not strip tags. */
@@ -473,6 +638,21 @@
         context.mediaRects = mediaRects;
         for (const { element, stack } of finalists) {
           const rect = element.getBoundingClientRect();
+          /* Two qualification tiers. Large layers (over the coverage
+           * threshold) are occlusion surfaces by size alone. Small floating
+           * layers qualify only when the hit-test stack proves they occlude
+           * independent content right now - autocomplete panels floating over
+           * results, suggestion cards over listings - because backing is what
+           * separates the overlapping text, and painting layers that occlude
+           * nothing would be pure noise. */
+          const coverage = viewportIntersectionArea(rect, viewportWidth, viewportHeight) / context.viewportArea;
+          if (coverage < OVERLAY_MIN_COVERAGE && !occludesIndependentContent(element, stack)) {
+            if (taggedOverlayElements.has(element)) {
+              taggedOverlayElements.delete(element);
+              element.classList.remove(OVERLAY_SURFACE_CLASS);
+            }
+            continue;
+          }
           const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
             && (!stack || !hasBackingScrim(element, stack, context));
           if (protectedByMedia) {
@@ -490,6 +670,7 @@
       }
     }
 
+    scanBoxBorderSurfaces(latticeStacks, viewportWidth, viewportHeight);
     scanMediaOverlapSurfaces(viewportWidth, viewportHeight);
   }
 
@@ -497,7 +678,7 @@
    * otherwise starve a debounced scan forever, leaving an open overlay
    * unpainted. Each scan is cheap by design. */
   function scheduleOverlayScan() {
-    if ((!overlayFixEnabled && !mediaOverlapFixEnabled) || overlayScanTimer) {
+    if ((!overlayFixEnabled && !mediaOverlapFixEnabled && !boxBordersEnabled) || overlayScanTimer) {
       return;
     }
     overlayScanTimer = setTimeout(() => {
@@ -513,12 +694,12 @@
    * Interaction-triggered scan bursts replace far costlier observation of
    * every inline-style mutation on the page. */
   function scheduleOverlayInteractionScan() {
-    if (!overlayFixEnabled && !mediaOverlapFixEnabled) {
+    if (!overlayFixEnabled && !mediaOverlapFixEnabled && !boxBordersEnabled) {
       return;
     }
     for (const delay of OVERLAY_INTERACTION_SCAN_DELAYS) {
       setTimeout(() => {
-        if (overlayFixEnabled || mediaOverlapFixEnabled) {
+        if (overlayFixEnabled || mediaOverlapFixEnabled || boxBordersEnabled) {
           scanOverlaySurfaces();
         }
       }, delay);
@@ -547,6 +728,7 @@
     maskIconFixEnabled = false;
     overlayFixEnabled = false;
     mediaOverlapFixEnabled = false;
+    boxBordersEnabled = false;
     stopPageObserver();
     clearMaskIconFixes();
     clearOverlayFixes();
@@ -652,6 +834,7 @@
     maskIconFixEnabled = Boolean(features.maskIconFix);
     overlayFixEnabled = Boolean(features.overlayFix);
     mediaOverlapFixEnabled = Boolean(features.mediaOverlapFix);
+    boxBordersEnabled = Boolean(features.boxBorders);
     const excluded = PT.isHostExcluded(window.location.hostname, settings.excludedHosts);
     if (!settings.enabled || excluded) {
       clearTheme();
@@ -662,7 +845,7 @@
       return;
     }
 
-    if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled) {
+    if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled || boxBordersEnabled) {
       ensurePageObserver();
     } else {
       stopPageObserver();
@@ -672,7 +855,7 @@
     } else {
       clearMaskIconFixes();
     }
-    if (overlayFixEnabled || mediaOverlapFixEnabled) {
+    if (overlayFixEnabled || mediaOverlapFixEnabled || boxBordersEnabled) {
       scheduleOverlayScan();
     } else {
       clearOverlayFixes();
@@ -809,7 +992,7 @@
 
   function ensurePageObserver() {
     const root = rootElement();
-    if (mutationObserver || !root || (!maskIconFixEnabled && !overlayFixEnabled && !mediaOverlapFixEnabled)) {
+    if (mutationObserver || !root || (!maskIconFixEnabled && !overlayFixEnabled && !mediaOverlapFixEnabled && !boxBordersEnabled)) {
       return;
     }
     if (document.readyState === "loading") {
@@ -817,7 +1000,7 @@
         observerStartListenerRegistered = true;
         document.addEventListener("DOMContentLoaded", () => {
           observerStartListenerRegistered = false;
-          if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled) {
+          if (maskIconFixEnabled || overlayFixEnabled || mediaOverlapFixEnabled || boxBordersEnabled) {
             ensurePageObserver();
           }
         }, { once: true });
@@ -910,7 +1093,7 @@
       if (areaName !== "local") {
         return;
       }
-      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
+      const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "boxBorders", "mediaOverlapFix", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
       if (watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
         refresh();
       }

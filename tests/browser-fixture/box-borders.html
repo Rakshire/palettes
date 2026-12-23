@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palette Themes box borders fixture</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+    }
+    /* Chat interface over heavy imagery, as in image-heavy message interfaces:
+     * bubbles rely on translucent author backings for containment, and the
+     * flatten strips exactly that backing. Radius and shadow survive. */
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #3a2a4a, #1a3a5a);
+    }
+    .bubble {
+      position: absolute;
+      width: 380px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(20, 20, 20, 0.55);
+      color: #eeeeee;
+    }
+    /* Positions straddle lattice sample points of the default test viewport
+     * so hit-testing deterministically finds every fixture element. */
+    #bubble-one {
+      left: 300px;
+      top: 150px;
+    }
+    #bubble-two {
+      left: 640px;
+      top: 320px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+    /* Squared flat container: no delimitation signal survives flattening, so
+     * there is nothing to ring. */
+    #plain-box {
+      position: absolute;
+      left: 300px;
+      top: 480px;
+      width: 300px;
+      padding: 14px;
+      color: #eeeeee;
+    }
+    /* Semantic surfaces are already backed after repainting; ringing them
+     * would duplicate a boundary they already have. */
+    #backed-form {
+      position: absolute;
+      left: 980px;
+      top: 480px;
+      width: 260px;
+      padding: 14px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="bubble-one" class="bubble">
+      <p>The first rounded chat bubble carries a longer passage of narrative text so the box has realistic proportions.</p>
+    </div>
+    <div id="bubble-two" class="bubble">
+      <p>The second rounded chat bubble adds more narrative text beside the first one.</p>
+    </div>
+    <div id="plain-box">
+      <p>Plain transparent narration text without any container delimitation signals.</p>
+    </div>
+    <form id="backed-form">
+      <label>Reply<input type="text" value=""></label>
+    </form>
+  </div>
+</body>
+</html>

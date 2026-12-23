@@ -170,6 +170,17 @@ html[data-palette-themes-active="true"] body .palette-themes-media-overlap-surfa
   background-color: var(--pt-bg) !important;
 }
 
+/* Opt-in containment for boxes whose original backing is flattened away.
+ * The ring is drawn with box-shadow rather than border so layout never
+ * shifts: adding real border width would resize every tagged box and break
+ * the layouts the feature is trying to preserve. The focus/accent colour is
+ * deliberate - the feature exists because the base border colour is too
+ * subtle to delimit anything over busy imagery. Tagged only when the
+ * box-borders compatibility feature is enabled. */
+html[data-palette-themes-active="true"] body .palette-themes-box-border {
+  box-shadow: 0 0 0 1px var(--pt-border-focus) !important;
+}
+
 html[data-palette-themes-active="true"] body a,
 html[data-palette-themes-active="true"] body a:link,
 html[data-palette-themes-active="true"] body a *:not(:where(img, picture, video, canvas, svg, iframe, object, embed)) {

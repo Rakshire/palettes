@@ -611,3 +611,33 @@ card text) overlap within the player rather than as discrete positioned
 surfaces. Painting container backgrounds cannot fix intra-container layer
 ordering, and painting inside players is exactly what media protection
 exists to prevent. This class is out of scope by design.
+
+## 2026-12-23 - occlusion tier for small floating layers; box-border rings
+
+Coverage of the viewport is the wrong gate for small floating layers. Google
+Maps direction autocomplete (and every small suggestion panel like it) floats
+at 7-9% of viewport, below any safe coverage threshold, yet reads as
+overlapping garbage without backing because it hides route results beneath.
+What actually matters is not how big the layer is but whether it occludes
+independent content - and the hit-test stack already answers that. The scan
+now has two qualification tiers: layers over 12% of viewport qualify by size
+as before, while layers down to 2% qualify only when the recorded hit-test
+stack proves meaningful independent content beneath them (ancestors,
+descendants, media, and the document shell do not count). Layers over empty
+space stay transparent because painting them would be noise; video control
+chrome stays unpainted because media is not occluded content. The lattice
+grew to 25 edge-covering points so small layers are hit-tested at all.
+
+Box-border rings are an opt-in compatibility feature for the opposite
+problem: boxes the original design contained with a background colour (chat
+bubbles over artwork being the motivating case) lose that backing to the
+universal flatten, and the user WANTED the imagery visible through the box -
+just with a boundary restored. Detection uses delimitation signals that
+survive flattening: rounded corners, shadows, or pre-existing borders, plus a
+transparent computed background (already-backed semantic surfaces and tagged
+overlays exclude themselves). The ring is drawn with box-shadow rather than
+border-width so layout never shifts, in the accent colour because the base
+border colour is deliberately too subtle to delimit anything. Discovery
+shares the overlay scan's lattice hit-tests, so only boxes in sampled regions
+are found; small boxes in lattice gaps are an accepted limitation of the
+bounded design. Default off; enable per site.

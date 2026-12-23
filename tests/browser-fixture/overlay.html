@@ -11,6 +11,9 @@
       font-family: sans-serif;
       margin: 0;
     }
+    #underlying-results {
+      width: 620px;
+    }
     .result-line {
       padding: 14px 18px;
       border-bottom: 1px solid #dddddd;
@@ -41,13 +44,14 @@
     #empty-scrim.overlay-open {
       display: block;
     }
-    /* Small floating autocomplete panel: below the coverage threshold, so the
-     * occlusion scan must not paint it (tier-one role surfaces are covered
-     * separately). */
+    /* Small floating autocomplete panel overlapping independent result
+     * content: below the large-layer coverage threshold, but the occlusion
+     * tier must paint it because backing is what separates it from the
+     * results beneath. Centered on a lattice point of the default viewport. */
     #small-popup {
       position: absolute;
-      top: 60px;
-      left: 20px;
+      top: 150px;
+      left: 300px;
       width: 220px;
       height: 120px;
       z-index: 1001;
@@ -56,6 +60,22 @@
       display: none;
     }
     #small-popup.overlay-open {
+      display: block;
+    }
+    /* Twin panel over genuinely empty space (no independent content beneath):
+     * even when lattice-hit, nothing is occluded, so it must stay unpainted. */
+    #idle-popup {
+      position: absolute;
+      top: 150px;
+      left: 980px;
+      width: 220px;
+      height: 120px;
+      z-index: 1001;
+      background: #ffffff;
+      border: 1px solid #cccccc;
+      display: none;
+    }
+    #idle-popup.overlay-open {
       display: block;
     }
     #role-listbox-panel {
@@ -102,6 +122,9 @@
   <div id="small-popup">
     <p>Small popup text</p>
   </div>
+  <div id="idle-popup">
+    <p>Idle popup text</p>
+  </div>
   <div id="empty-scrim" aria-hidden="true"></div>
   <div id="closed-drawer" role="dialog" aria-modal="true" aria-hidden="true">
     <div style="position:absolute;left:-400px;top:0;width:300px;">Drawer links</div>
@@ -119,7 +142,7 @@
   </div>
   <script>
     document.getElementById("open-overlay-button").addEventListener("click", () => {
-      for (const id of ["search-overlay", "empty-scrim", "small-popup"]) {
+      for (const id of ["search-overlay", "empty-scrim", "small-popup", "idle-popup"]) {
         document.getElementById(id).classList.toggle("overlay-open");
       }
     });

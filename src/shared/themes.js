@@ -16,6 +16,7 @@
     "overlayFix",
     "stripBackgroundImages",
     "mediaOverlapFix",
+    "boxBorders",
   ]);
 
   const PALETTE_KEYS = Object.freeze([
@@ -186,6 +187,7 @@
     overlayFix: true,
     stripBackgroundImages: false,
     mediaOverlapFix: false,
+    boxBorders: false,
     selectedThemeId: "builtin:true-black",
     customThemes: Object.freeze({}),
     excludedHosts: Object.freeze([]),
@@ -463,6 +465,7 @@
       overlayFix: typeof source.overlayFix === "boolean" ? source.overlayFix : true,
       stripBackgroundImages: typeof source.stripBackgroundImages === "boolean" ? source.stripBackgroundImages : false,
     mediaOverlapFix: typeof source.mediaOverlapFix === "boolean" ? source.mediaOverlapFix : false,
+    boxBorders: typeof source.boxBorders === "boolean" ? source.boxBorders : false,
       selectedThemeId: typeof source.selectedThemeId === "string"
         ? source.selectedThemeId
         : DEFAULT_SETTINGS.selectedThemeId,
@@ -523,6 +526,7 @@
       overlayFix: clean.overlayFix,
       stripBackgroundImages: clean.stripBackgroundImages,
       mediaOverlapFix: clean.mediaOverlapFix,
+      boxBorders: clean.boxBorders,
     };
     const matches = Object.keys(clean.siteOverrides)
       .filter((entry) => hostMatches(host, entry))

@@ -455,16 +455,12 @@ class FirefoxIntegrationTests(unittest.TestCase):
               overlayBg: getComputedStyle(document.getElementById('search-overlay')).backgroundColor,
               scrimBg: getComputedStyle(document.getElementById('empty-scrim')).backgroundColor,
               scrimTagged: document.getElementById('empty-scrim').classList.contains('palette-themes-overlay-surface'),
-              smallBg: getComputedStyle(document.getElementById('small-popup')).backgroundColor,
-              smallTagged: document.getElementById('small-popup').classList.contains('palette-themes-overlay-surface'),
             };
             """
         )
         self.assertEqual(result["overlayBg"], "rgb(0, 0, 0)")
         self.assertIn(result["scrimBg"], {"transparent", "rgba(0, 0, 0, 0)"})
         self.assertFalse(result["scrimTagged"])
-        self.assertIn(result["smallBg"], {"transparent", "rgba(0, 0, 0, 0)"})
-        self.assertFalse(result["smallTagged"])
 
     def test_overlay_surface_is_untagged_when_overlay_closes(self):
         self.open_overlay_fixture()
@@ -553,6 +549,112 @@ class FirefoxIntegrationTests(unittest.TestCase):
             "return document.getElementById('bare-panel').classList.contains('palette-themes-overlay-surface')"
         )
         self.assertFalse(tagged)
+
+    def test_occlusion_tier_paints_only_content_occluding_layers(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script(
+            """
+            document.getElementById('small-popup').classList.add('overlay-open');
+            document.getElementById('idle-popup').classList.add('overlay-open');
+            """
+        )
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('small-popup').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        result = self.driver.execute_script(
+            """
+            return {
+              smallBg: getComputedStyle(document.getElementById('small-popup')).backgroundColor,
+              idleTagged: document.getElementById('idle-popup').classList.contains('palette-themes-overlay-surface'),
+              idleBg: getComputedStyle(document.getElementById('idle-popup')).backgroundColor,
+            };
+            """
+        )
+        # The small popup floats over independent result lines: backing is what
+        # separates overlapping text, so the occlusion tier paints it even
+        # though it is below the large-layer coverage threshold.
+        self.assertEqual(result["smallBg"], "rgb(0, 0, 0)")
+        # The twin over genuinely empty space occludes nothing: painting it
+        # would be noise, so it stays transparent.
+        self.assertFalse(result["idleTagged"])
+        self.assertIn(result["idleBg"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_small_layer_over_empty_space_stays_transparent(self):
+        self.open_overlay_fixture()
+        self.driver.execute_script(
+            """
+            const layer = document.createElement('div');
+            layer.id = 'empty-region-layer';
+            layer.textContent = 'Floating card with text content';
+            layer.style.cssText = 'position:absolute;left:950px;top:430px;width:260px;height:150px;z-index:1002;color:#111111;background:transparent;';
+            document.body.append(layer);
+            """
+        )
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.getElementById('empty-region-layer').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertFalse(tagged)
+
+    def test_box_borders_ring_flattened_boxes_when_enabled(self):
+        self.set_extension_storage({"boxBorders": True})
+        self.driver.get(self.fixture_url("box-borders.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('bubble-one').classList.contains('palette-themes-box-border')"
+            )
+        )
+        result = self.driver.execute_script(
+            """
+            const cls = (id) => document.getElementById(id).classList.contains('palette-themes-box-border');
+            return {
+              one: cls('bubble-one'),
+              two: cls('bubble-two'),
+              plain: cls('plain-box'),
+              backed: cls('backed-form'),
+              ring: getComputedStyle(document.getElementById('bubble-one')).boxShadow,
+              backing: getComputedStyle(document.getElementById('bubble-one')).backgroundColor,
+            };
+            """
+        )
+        self.assertTrue(result["one"])
+        self.assertTrue(result["two"])
+        self.assertFalse(result["plain"])
+        self.assertFalse(result["backed"])
+        self.assertNotIn(result["ring"], {"none", ""})
+        # The ring replaces backing; the box itself must stay transparent.
+        self.assertIn(result["backing"], {"transparent", "rgba(0, 0, 0, 0)"})
+
+    def test_box_borders_default_off(self):
+        self.driver.get(self.fixture_url("box-borders.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        time.sleep(1.5)
+        tagged = self.driver.execute_script(
+            "return document.querySelectorAll('.palette-themes-box-border').length"
+        )
+        self.assertEqual(tagged, 0)
+
+    def test_box_borders_per_site_override(self):
+        self.set_extension_storage({"siteOverrides": {"127.0.0.1": {"boxBorders": True}}})
+        self.driver.get(self.fixture_url("box-borders.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('bubble-one').classList.contains('palette-themes-box-border')"
+            )
+        )
 
     def test_overlay_scan_ignores_hidden_media(self):
         self.driver.get(self.fixture_url("overlay-media-modal.html"))

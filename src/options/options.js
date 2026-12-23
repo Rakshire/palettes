@@ -9,6 +9,7 @@
     maskIconFix: document.getElementById("maskIconFixToggle"),
     overlayFix: document.getElementById("overlayFixToggle"),
     mediaOverlapFix: document.getElementById("mediaOverlapFixToggle"),
+    boxBorders: document.getElementById("boxBordersToggle"),
     stripBackgroundImages: document.getElementById("stripBackgroundImagesToggle"),
     activeTheme: document.getElementById("activeThemeSelect"),
     addExclusionForm: document.getElementById("addExclusionForm"),
@@ -78,6 +79,7 @@
     elements.maskIconFix.checked = currentSettings.maskIconFix;
     elements.overlayFix.checked = currentSettings.overlayFix;
     elements.mediaOverlapFix.checked = currentSettings.mediaOverlapFix;
+    elements.boxBorders.checked = currentSettings.boxBorders;
     elements.stripBackgroundImages.checked = currentSettings.stripBackgroundImages;
   }
 
@@ -105,6 +107,7 @@
     maskIconFix: "Mask icons",
     overlayFix: "Overlays readable",
     mediaOverlapFix: "Over-map content",
+    boxBorders: "Box rings",
   });
 
   function renderOverrides(currentSettings) {
@@ -374,6 +377,10 @@
     await browser.storage.local.set({ mediaOverlapFix: elements.mediaOverlapFix.checked });
   });
 
+  elements.boxBorders.addEventListener("change", async () => {
+    await browser.storage.local.set({ boxBorders: elements.boxBorders.checked });
+  });
+
   elements.stripBackgroundImages.addEventListener("change", async () => {
     await browser.storage.local.set({ stripBackgroundImages: elements.stripBackgroundImages.checked });
   });
@@ -566,7 +573,7 @@
     if (areaName !== "local") {
       return;
     }
-    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "mediaOverlapFix", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
+    const watched = ["enabled", "mediaBackdrop", "maskIconFix", "overlayFix", "stripBackgroundImages", "mediaOverlapFix", "boxBorders", "selectedThemeId", "customThemes", "excludedHosts", "siteOverrides"];
     if (!watched.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       return;
     }
