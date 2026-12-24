@@ -2,8 +2,8 @@
 
 **Working title.** Palette Themes is a lightweight, local-only Firefox web
 extension that applies readable colour themes across websites. Its built-in
-palettes are derived from the source-skin generated in an earlier skins project, but the extension is fully standalone and does not depend on
-that application.
+palettes are derived from a set of long-form-reading site skins; the
+extension is fully standalone and self-contained.
 
 The project is intentionally **not** a Dark Reader clone. It does not invert or
 analyze page colours at runtime, does not apply image filters, and does not run

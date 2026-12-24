@@ -112,9 +112,10 @@ html[data-palette-themes-active="true"] body :is([role="dialog"], [role="form"],
 }
 
 /* Articles and quotations are reading surfaces, not elevated chrome: long-form
- * sites use them as the top-level content container itself - the reading site wraps the
- * entire chapter region in a bare role="article" div and story summaries in
- * blockquote - so elevating them tints the whole reading surface.
+ * sites use them as the top-level content container itself - one reading site
+ * wraps the entire chapter region in a bare role="article" div and its
+ * summaries in blockquotes - so elevating them tints the whole
+ * reading surface.
  * The base background still occludes page-authored imagery behind the text,
  * and nested structures remain visually distinct through their margins and
  * indentation rather than a colour shift that misfires when authors wrap

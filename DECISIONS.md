@@ -9,12 +9,12 @@ continue without re-deriving intent.
 ### Standalone project, separate repository
 
 The extension is a new project under `palette-themes`,
-not a feature of an earlier skins project. The upstream repository has unrelated
-uncommitted source-skin work and must not be used as the extension runtime or
-accidentally committed as part of this project.
+created as a standalone repository rather than a feature of any existing
+project.
 
 **Consequence:** palette values are copied into the extension as standalone
-source data. The the reading site CSS files are design/provenance input, not runtime inputs.
+source data. The original skin CSS files are design/provenance input, not
+runtime inputs.
 
 ### Working name
 
@@ -163,7 +163,7 @@ This is materially different from Dark Reader-style continuous colour analysis:
 it is bounded, deterministic, and exists solely to prevent masked UI icons from
 being blanked by the transparent-surface reset.
 
-## Lessons carried over from source-skin generation
+## Lessons carried over from the original skin-generation work
 
 - Palettes are application-neutral hex data; derived UI colours (such as text
   on buttons) should be computed with WCAG contrast checks.
@@ -264,7 +264,7 @@ layout analysis.
 
 ## 2026-12-15 — optional CSS background stripping
 
-Testing `a small phpBB forum` showed light phpBB decorative CSS background images
+Testing a small phpBB forum showed light decorative CSS background images
 remaining behind white themed text. Because blanket background removal can
 delete content, the extension now has an opt-in Strip CSS backgrounds mode in
 the popup/options. When enabled, non-media elements have CSS background images
@@ -432,8 +432,8 @@ which was fixed before commit.
 ## 2026-12-16 — top-level quotations are reading surfaces, not elevated panels
 
 The semantic-surface rule originally elevated all blockquotes to the palette
-panel colour. Live verification on a long-form reading site showed the reading site wraps entire
-chapters - and even summaries - in a bare `<blockquote>`
+panel colour. Live verification on a long-form reading site showed it wraps
+entire chapters - and even summaries - in a bare `<blockquote>`
 with no article semantics anywhere in the ancestor chain, so the whole reading
 surface rendered in the elevated panel colour. In the Gilded palette that is a
 visible warm brown (#100d08) instead of the near-black base (#050403), which
@@ -446,14 +446,14 @@ but no longer tint the reading surface. Quotations nested inside other
 quotations keep the panel elevation so embedded quotes remain visually
 distinct. Articles remain panel-elevated for now: on card-based feeds the
 elevation is the intended card structure, and no reading-site regression has
-been observed there. Verified live: the reading site chapter text computes the base
+been observed there. Verified live: chapter text there computes the base
 background colour. Shipped as 0.1.5 because 0.1.4 signing may already have
 been in progress.
 
 
 ## 2026-12-16 — articles are reading surfaces too; no nested-quote elevation
 
-The 0.1.5 blockquote fix was incomplete: live probing of the actual the reading site chapter
+The 0.1.5 blockquote fix was incomplete: live probing of the actual chapter
 content (the earlier probe had accidentally followed the summary's
 ancestor chain) showed chapters render inside `<div role="article">`, a plain container div rather than a blockquote. The
 deliberate decision to keep articles panel-elevated was therefore wrong for
@@ -519,24 +519,24 @@ returns keys present in the defaults object, so every new settings key must
 be added to DEFAULT_SETTINGS (not just the sanitizer); and large multi-part
 string replacements must each be verified, since two silent no-op replaces
 shipped an inert scan that integration tests then caught. Live verification
-against the listing site itself is blocked by PerimeterX bot-walling of headless
-browsers, so coverage is fixture-based pending user confirmation.
+against the listing site itself is blocked by PerimeterX bot-walling of
+headless browsers, so coverage is fixture-based pending user confirmation.
 
-Follow-up correction after user diagnostics on the live listing site: the scan tagged a
-map-internal overlay layer (parcel/tile chrome sharing the media rect exactly,
+Follow-up correction after user diagnostics on the live listing site: the
+scan tagged a map-internal overlay layer (parcel/tile chrome sharing the media rect exactly,
 painted above the iframe in stacking order), which erased the map itself - the
 backdrop the feature exists to keep visible. Candidates whose intersection
 with the media covers 90% or more of the media rect are now excluded.
 Legitimate content columns extend beyond the media bounds (the correctly
-tagged the listing site column overlaps only about half the map), so geometric coverage
+tagged column overlaps only about half the map), so geometric coverage
 cleanly separates independent content from media component chrome. The browser
 console diagnostic snippets the user ran were what made this possible; live
 structural data beats speculation when bot-walls block direct probing.
 
 ## 2026-12-21 — scrim-backed modals are exempt from media protection
 
-The listing site's filters lightbox overlaps the map iframe by more than half its
-area, so the overlay scan's media protection refused to paint it and the panel
+A map-backed listing site's filters lightbox overlaps the map iframe by
+more than half its area, so the overlay scan's media protection refused to paint it and the panel
 stayed unreadably transparent. The protection exists for video players, whose
 endscreens and control layers must never become opaque; but a modal lightbox
 is a different design contract: its backing scrim already occludes the entire
@@ -552,7 +552,7 @@ hidden media shows nothing worth protecting, and a tag/untag flapping bug
 introduced in the stack-tracking restructure - pre-seeded tagged candidates
 never had their stack re-recorded, so the exemption could not be evaluated on
 subsequent scans and tags stripped depending on scan parity. Verified against
-the live listing site in map view with the real map iframe present; regression
+the live site in map view with the real map iframe present; regression
 fixtures cover scrim-backed painting, unscrimped protection, and hidden media.
 
 ## 2026-12-21 — aria-hidden elements are never surfaces

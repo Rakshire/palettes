@@ -4,9 +4,8 @@ Technical discoveries and validation notes. Add new entries with dates.
 
 ## 2026-12-13 — source palette extraction
 
-The source-skin exports in the source skin files are generated,
-colour-only CSS files. Their palettes correspond to an earlier skins project
-built-in themes:
+The source skin exports are generated, colour-only CSS files. Their
+built-in theme palettes:
 
 - True Black: `#000000` background, `#ffffff` foreground, `#8ec3f5` links
 - Light: `#fafafa` background, `#1a1a1a` foreground, `#1a5aaa` links
@@ -21,8 +20,8 @@ extension targets arbitrary websites rather than one site's DOM.
 
 ## 2026-12-13 — prior embedded-browser theming lesson
 
-an earlier skins project's earlier forced-webpage CSS used a deliberately brutal
-reset including `background-image: none !important`. That approach is not
+An earlier skin-generation project's forced-webpage CSS used a deliberately
+brutal reset including `background-image: none !important`. That approach is not
 carried over. It can erase content-bearing CSS images and is directly at odds
 with the image-safety requirement for this extension.
 
@@ -189,7 +188,7 @@ opaque sidebar chrome to conceal.
 
 ## 2026-12-15 — optional CSS background stripping
 
-Testing `a small phpBB forum` showed light phpBB decorative CSS background images
+Testing a small phpBB forum showed light decorative CSS background images
 remaining behind white themed text. Because blanket background removal can
 delete content, the extension now has an opt-in Strip CSS backgrounds mode in
 the popup/options. When enabled, non-media elements have CSS background images
@@ -363,9 +362,9 @@ prefilter, which is required to catch icon insertions; they are bounded per
 batch and small in absolute terms.
 
 
-## 2026-12-16 — the reading site chapter text lives in a bare blockquote
+## 2026-12-16 — a reading site's chapter text lives in a bare blockquote
 
-Live probe of a long-form reading page: both summaries and
+Live probe of a long-form reading work page: both summaries and
 chapter text are wrapped in `<blockquote>` with no article
 or role="article" semantics anywhere in the ancestor chain (the chain is
 plain div structures). Any treatment of
@@ -375,11 +374,11 @@ as top-level content containers on long-form reading sites, and elevation
 decisions based on element semantics alone will misjudge them.
 
 
-## 2026-12-16 — the reading site chapter containers use role="article" on plain divs
+## 2026-12-16 — chapter containers use role="article" on plain divs
 
-A correction to the earlier the reading site finding: the first probe matched the summary's ancestor chain. The actual chapter content sits in plain divs inside a
+A correction to the earlier finding: the first probe matched the summary's ancestor chain. The actual chapter content sits in plain divs inside a
 `<div role="article">` - no blockquote at all. Both semantic patterns therefore mark
-reading surfaces on the reading site, and both needed the base-background treatment. Lesson
+reading surfaces there, and both needed the base-background treatment. Lesson
 recorded for future probing: when a selector matches multiple regions of a
 page, verify the chain for the specific region under investigation rather than
 the first match.

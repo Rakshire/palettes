@@ -136,6 +136,4 @@ If a new session picks this up, read in this order:
 4. `FINDINGS.md`
 5. `README.md`
 
-Do not merge this project into any other repository; that is the
-separate an earlier skins project repository and currently has unrelated uncommitted
-source-skin changes.
+This project is standalone; do not merge it into any other repository.

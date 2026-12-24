@@ -8,8 +8,9 @@ Palette Themes is a standalone Firefox WebExtension for applying user-selected
 colour palettes across ordinary web pages. It is designed for readability,
 predictability, low overhead, and local control.
 
-The initial palettes come from the source-skin work in an earlier skins project, using the exported files in the source skin files as
-the user-facing reference. The extension must not depend on an earlier skins project at runtime or build time.
+The initial palettes come from a set of long-form-reading site skins
+exported as colour-only CSS files, used as the design reference. The extension
+is fully standalone at runtime and build time.
 
 ## Requirements
 
