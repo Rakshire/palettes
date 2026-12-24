@@ -116,4 +116,4 @@ AMO metadata issue is separate from local-file installation.
 
 ## License
 
-MIT. See `LICENSE`.
+GNU Affero General Public License v3. See `LICENSE`.
