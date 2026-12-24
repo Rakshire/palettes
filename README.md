@@ -51,6 +51,17 @@ Early implementation. See `STATUS.md` for the current state and next steps.
 The target is Firefox and Firefox for Android 144+ because Firefox 144 added
 support for declaring the cascade origin of statically injected content CSS.
 
+## AI development disclaimer
+
+This extension was designed and written with substantial AI assistance
+([Devin](https://devin.ai), by Cognition): architecture, implementation,
+test authoring, live-site diagnosis, and documentation were driven largely
+by an AI agent under human direction. The human maintainer selected the
+requirements and constraints, performed real-browser acceptance testing,
+reviewed behavioral tradeoffs, and directed iteration. If AI authorship
+matters to you when evaluating software, consider this your notice; the
+extension itself contains no AI features and makes no network calls.
+
 ## Development layout
 
 - `manifest.json` — WebExtension manifest (Manifest V2)
