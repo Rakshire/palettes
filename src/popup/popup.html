@@ -22,6 +22,7 @@
         <small>Apply the selected palette to websites</small>
       </span>
       <input id="enabledToggle" type="checkbox">
+      <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Turns the colour theme on or off for all websites.</span></span>
     </label>
 
     <label class="toggle-row" for="mediaBackdropToggle">
@@ -30,6 +31,7 @@
         <small>Help transparent images remain visible</small>
       </span>
       <input id="mediaBackdropToggle" type="checkbox">
+      <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Puts a faint backing behind transparent images so dark logos and icons stay visible on dark pages.</span></span>
     </label>
 
     <label class="toggle-row" for="stripBackgroundImagesToggle">
@@ -38,6 +40,7 @@
         <small>Fix old light themes; may hide image content</small>
       </span>
       <input id="stripBackgroundImagesToggle" type="checkbox">
+      <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Removes background images set by the site. Can fix very old bright themes, but may hide real image content.</span></span>
     </label>
 
     <label class="field-row" for="themeSelect">
@@ -55,26 +58,32 @@
         <label class="site-feature-row" for="siteMediaBackdrop">
           <input id="siteMediaBackdrop" type="checkbox">
           <span>Image backing</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Puts a faint backing behind transparent images so dark logos and icons stay visible on dark pages.</span></span>
         </label>
         <label class="site-feature-row" for="siteStripBackgroundImages">
           <input id="siteStripBackgroundImages" type="checkbox">
           <span>Strip CSS backgrounds</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Removes background images set by the site. May hide real image content.</span></span>
         </label>
         <label class="site-feature-row" for="siteMaskIconFix">
           <input id="siteMaskIconFix" type="checkbox">
           <span>Keep mask icons visible</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Some sites draw icons with CSS masks that depend on background colour; this keeps those icons visible.</span></span>
         </label>
         <label class="site-feature-row" for="siteOverlayFix">
           <input id="siteOverlayFix" type="checkbox">
           <span>Keep overlays readable</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Gives search, suggestion, and popup layers a solid background so the page beneath does not bleed through.</span></span>
         </label>
         <label class="site-feature-row" for="siteMediaOverlapFix">
           <input id="siteMediaOverlapFix" type="checkbox">
           <span>Surface content over maps</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">For sites that layer text columns over map backdrops (like the listing site): makes the column solid so text stays readable.</span></span>
         </label>
         <label class="site-feature-row" for="siteBoxBorders">
           <input id="siteBoxBorders" type="checkbox">
           <span>Ring flattened content boxes</span>
+          <span class="info-tip" tabindex="0" aria-label="What does this do">i<span class="tip-text" role="tooltip">Draws a thin outline around chat bubbles and cards whose background was removed, so each box keeps a visible boundary.</span></span>
         </label>
         <button id="siteOverridesReset" class="link-button" type="button" hidden>Reset site customizations</button>
       </fieldset>

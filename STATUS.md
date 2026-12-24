@@ -80,7 +80,7 @@ Initial standalone implementation.
   The signed 0.1.0 file downloaded by the user was
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.13.xpi`,
+- Current verified development archive: `dist/palette-themes-0.1.14.xpi`,
   SHA-256 `a7d05b6f6fa69ef1f81f4c8bf8a94f1e117f38e960b22d08c9e1877324db74ed`.
   This archive is unsigned and must be submitted to Mozilla signing before
   permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
@@ -104,7 +104,7 @@ Initial standalone implementation.
 
 ## Next steps
 
-1. Submit `dist/palette-themes-0.1.13.xpi` through the same Mozilla unlisted
+1. Submit `dist/palette-themes-0.1.14.xpi` through the same Mozilla unlisted
    signing flow when the user is ready; Android compatibility is derived from
    the manifest automatically (verified with 0.1.2).
 2. Install the signed 0.1.9 file on Android/IronFox and re-test Google mobile

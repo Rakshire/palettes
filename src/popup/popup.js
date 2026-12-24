@@ -26,6 +26,14 @@
     status: document.getElementById("popupStatus"),
   };
 
+  /* Clicks on the hover-help indicators must not toggle the surrounding
+   * label's checkbox; they exist only to show the tooltip. */
+  document.addEventListener("click", (event) => {
+    if (event.target && event.target.closest && event.target.closest(".info-tip")) {
+      event.preventDefault();
+    }
+  });
+
   let currentHostname = "";
   let currentSettings = null;
 
