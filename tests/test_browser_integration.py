@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover - optional until dev requirements are in
 
 try:
     from selenium import webdriver
+    from selenium.webdriver.common.action_chains import ActionChains
     from selenium.webdriver.common.by import By
     from selenium.webdriver.firefox.options import Options
     from selenium.webdriver.firefox.service import Service
@@ -462,7 +463,11 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertIn(result["scrimBg"], {"transparent", "rgba(0, 0, 0, 0)"})
         self.assertFalse(result["scrimTagged"])
 
-    def test_overlay_surface_is_untagged_when_overlay_closes(self):
+    def test_hidden_overlay_keeps_surface_tag(self):
+        """Hidden-but-connected overlays keep their tags: invisible paint costs
+        nothing, and stripping whenever a scan catches the hidden state is what
+        made recycled singleton surfaces (hover tooltips, dropdowns) flap
+        between backed and transparent on every activation."""
         self.open_overlay_fixture()
         self.driver.execute_script("document.getElementById('open-overlay-button').click()")
         WebDriverWait(self.driver, 8).until(
@@ -471,11 +476,79 @@ class FirefoxIntegrationTests(unittest.TestCase):
             )
         )
         self.driver.execute_script("document.getElementById('search-overlay').classList.remove('overlay-open')")
+        time.sleep(1.5)
+        still_tagged = self.driver.execute_script(
+            "return document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertTrue(still_tagged)
+
+    def open_tooltip_fixture(self):
+        self.driver.get(self.fixture_url("tooltip.html"))
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script("return document.readyState === 'complete'")
+        )
+        self.wait_for_activation()
+
+    def test_hover_tooltip_is_painted_by_mouseover_alone(self):
+        """Hover-driven tooltips produce no clicks, focus, or keystrokes, and
+        this fixture's static-content hover produces no class or childList
+        mutation on the tooltip either - only the mouseover-triggered scan
+        burst can paint it."""
+        self.open_tooltip_fixture()
+        slot = self.driver.find_element(By.CSS_SELECTOR, ".slot-static")
+        ActionChains(self.driver).move_to_element(slot).perform()
         WebDriverWait(self.driver, 8).until(
             lambda driver: driver.execute_script(
-                "return !document.getElementById('search-overlay').classList.contains('palette-themes-overlay-surface')"
+                "return document.getElementById('hover-tooltip').classList.contains('palette-themes-overlay-surface')"
             )
         )
+        bg = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('hover-tooltip')).backgroundColor"
+        )
+        self.assertEqual(bg, "rgb(0, 0, 0)")
+
+    def test_hover_tooltip_backing_survives_hide_show_cycles(self):
+        """The singleton tooltip is recycled across hovers: hiding it between
+        items must not strip the tag, or every hover races the scan and the
+        backing flaps on and off - an item-database tooltip regression."""
+        self.open_tooltip_fixture()
+        slots = self.driver.find_elements(By.CSS_SELECTOR, ".slot")
+        ActionChains(self.driver).move_to_element(slots[0]).perform()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return document.getElementById('hover-tooltip').classList.contains('palette-themes-overlay-surface')"
+            )
+        )
+        # move away onto ordinary content: the tooltip hides inline
+        away = self.driver.find_element(By.CSS_SELECTOR, ".content-lines p")
+        ActionChains(self.driver).move_to_element(away).perform()
+        WebDriverWait(self.driver, 8).until(
+            lambda driver: driver.execute_script(
+                "return getComputedStyle(document.getElementById('hover-tooltip')).display === 'none'"
+            )
+        )
+        time.sleep(1.5)
+        tagged_while_hidden = self.driver.execute_script(
+            "return document.getElementById('hover-tooltip').classList.contains('palette-themes-overlay-surface')"
+        )
+        self.assertTrue(tagged_while_hidden)
+        # hover the next slot: backing must already be in place
+        slots = self.driver.find_elements(By.CSS_SELECTOR, ".slot")
+        ActionChains(self.driver).move_to_element(slots[1]).perform()
+        time.sleep(0.3)
+        state = self.driver.execute_script(
+            """
+            const tt = document.getElementById('hover-tooltip');
+            return {
+              tagged: tt.classList.contains('palette-themes-overlay-surface'),
+              display: getComputedStyle(tt).display,
+              bg: getComputedStyle(tt).backgroundColor,
+            };
+            """
+        )
+        self.assertEqual(state["display"], "block")
+        self.assertTrue(state["tagged"])
+        self.assertEqual(state["bg"], "rgb(0, 0, 0)")
 
     def test_overlay_fix_can_be_disabled(self):
         self.set_extension_storage({"overlayFix": False})

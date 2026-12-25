@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palette Themes hover tooltip fixture</title>
+  <style>
+    body {
+      background: #ffffff;
+      color: #111111;
+      font-family: sans-serif;
+      margin: 0;
+    }
+    /* Equipment grid, as item-database guides render it: rows of slots whose
+     * hover surfaces a singleton tooltip recycled across all items. */
+    .slot-grid {
+      width: 620px;
+      padding: 12px;
+    }
+    .slot {
+      display: inline-block;
+      width: 64px;
+      height: 64px;
+      margin: 4px;
+      background: #eeeeee;
+      border: 1px solid #cccccc;
+      text-align: center;
+      line-height: 64px;
+    }
+    .content-lines {
+      width: 620px;
+    }
+    .content-lines p {
+      padding: 8px 12px;
+      margin: 0;
+      border-bottom: 1px solid #dddddd;
+    }
+    /* Singleton hover tooltip, as item databases implement it: one absolutely
+     * positioned element under body, recycled for every hover, shown/hidden
+     * purely by inline style. Its author background is what the flatten
+     * strips; backing is what separates its stat text from the grid beneath. */
+    #hover-tooltip {
+      position: absolute;
+      z-index: 100;
+      width: 340px;
+      background: #ffffff;
+      border: 1px solid #999999;
+      padding: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="content-lines">
+    <p>Guide introduction line one</p>
+    <p>Guide introduction line two</p>
+  </div>
+  <div class="slot-grid" id="static-grid">
+    <a class="slot slot-static" href="#item-0">S</a>
+  </div>
+  <div class="slot-grid" id="slot-grid">
+    <a class="slot" href="#item-1" data-item="Alpha Blade">1</a>
+    <a class="slot" href="#item-2" data-item="Beta Shield">2</a>
+    <a class="slot" href="#item-3" data-item="Gamma Helm">3</a>
+    <a class="slot" href="#item-4" data-item="Delta Mail">4</a>
+    <a class="slot" href="#item-5" data-item="Epsilon Boots">5</a>
+  </div>
+  <div class="content-lines">
+    <p>Guide continuation line three</p>
+    <p>Guide continuation line four</p>
+    <p>Guide continuation line five</p>
+    <p>Guide continuation line six</p>
+    <p>Guide continuation line seven</p>
+    <p>Guide continuation line eight</p>
+    <p>Guide continuation line nine</p>
+    <p>Guide continuation line ten</p>
+  </div>
+  <div id="hover-tooltip">
+    <strong id="tooltip-name">Preloaded Item</strong>
+    <p id="tooltip-stats">DMG+10 ACC+5 Attack+8 Evasion+12 Magic Evasion+15 Haste+2%</p>
+  </div>
+  <script>
+    const tooltip = document.getElementById("hover-tooltip");
+    const name = document.getElementById("tooltip-name");
+    const stats = document.getElementById("tooltip-stats");
+    for (const slot of document.querySelectorAll(".slot")) {
+      slot.addEventListener("mouseover", (event) => {
+        /* Content swap mirrors real item databases; visibility is inline
+         * style only, producing no class or childList mutation on the
+         * tooltip element itself. */
+        if (slot.dataset.item) {
+          name.textContent = slot.dataset.item;
+          stats.textContent = "DMG+40 ACC+25 Attack+15 Magic Accuracy+10 Evasion+20 Magic Evasion+30 Haste+4%";
+        }
+        const rect = slot.getBoundingClientRect();
+        tooltip.style.left = (rect.right + 6) + "px";
+        tooltip.style.top = (rect.top + window.scrollY) + "px";
+        tooltip.style.display = "block";
+        event.preventDefault();
+      });
+      slot.addEventListener("mouseout", () => {
+        tooltip.style.display = "none";
+      });
+    }
+  </script>
+</body>
+</html>

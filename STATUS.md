@@ -1,6 +1,6 @@
 # Palette Themes — current status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-24
 
 ## Current phase
 
@@ -80,8 +80,13 @@ Initial standalone implementation.
   The signed 0.1.0 file downloaded by the user was
   `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
   `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.14.xpi`,
-  SHA-256 `a7d05b6f6fa69ef1f81f4c8bf8a94f1e117f38e960b22d08c9e1877324db74ed`.
+- Current verified development archive: `dist/palette-themes-0.1.16.xpi`,
+  SHA-256 `5d1289c7fbf89d5721b4ccfd37ccc573551b0fa1aacd0321b6d1dd3a0ae897c7`.
+- 0.1.15 was published on GitHub Releases in both AMO-signed and unsigned
+  forms. 0.1.16 fixes hover-tooltip backing flapping (item-database tooltips):
+  hidden singleton surfaces keep their tags, lattice-missed tagged layers are
+  unjudgeable rather than disqualified, media protection evaluates before the
+  tier logic, and mouseover is a throttled interaction-scan trigger.
   This archive is unsigned and must be submitted to Mozilla signing before
   permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
   (approved on AMO with correct Firefox + Firefox for Android 144.0–*

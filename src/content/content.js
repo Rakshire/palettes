@@ -301,6 +301,20 @@
 
   /* Cheap structural qualification, evaluated for every hit-test candidate.
    * The comparatively expensive media-overlap check runs only for finalists. */
+  function overlayElementIsHidden(element) {
+    let style;
+    try {
+      style = getComputedStyle(element);
+    } catch (_error) {
+      return false;
+    }
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
+      return true;
+    }
+    const rect = element.getBoundingClientRect();
+    return rect.width <= 0 || rect.height <= 0;
+  }
+
   function qualifiesCheaplyAsOverlay(element, context) {
     if (!element || element.nodeType !== 1 || !element.isConnected) {
       return false;
@@ -607,8 +621,19 @@
         if (qualifiesCheaplyAsOverlay(element, context)) {
           finalists.push({ element, stack });
         } else if (taggedOverlayElements.has(element)) {
-          taggedOverlayElements.delete(element);
-          element.classList.remove(OVERLAY_SURFACE_CLASS);
+          /* Hover tooltips and dropdowns are singleton elements recycled
+           * across activations: they hide between uses, and stripping their
+           * tag whenever a scan happens to run while hidden makes the backing
+           * flap on and off with every hover. Invisible paint costs nothing -
+           * a hidden element renders nothing either way - so tags are only
+           * stripped from elements that can actually be judged: disconnected
+           * ones (memory hygiene) or visible ones that genuinely fail
+           * qualification. Hidden-but-connected elements keep their tag and
+           * are rejudged whenever they are visible at scan time. */
+          if (!element.isConnected || !overlayElementIsHidden(element)) {
+            taggedOverlayElements.delete(element);
+            element.classList.remove(OVERLAY_SURFACE_CLASS);
+          }
         }
       }
       if (finalists.length > 0) {
@@ -646,17 +671,29 @@
            * separates the overlapping text, and painting layers that occlude
            * nothing would be pure noise. */
           const coverage = viewportIntersectionArea(rect, viewportWidth, viewportHeight) / context.viewportArea;
-          if (coverage < OVERLAY_MIN_COVERAGE && !occludesIndependentContent(element, stack)) {
+          /* Media protection evaluates before everything else: it is
+             rect-based evidence independent of lattice luck, and unjudgeable
+             small layers must never keep paint over a player merely because
+             the lattice missed them this scan. */
+          const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
+            && (!stack || !hasBackingScrim(element, stack, context));
+          if (protectedByMedia) {
             if (taggedOverlayElements.has(element)) {
               taggedOverlayElements.delete(element);
               element.classList.remove(OVERLAY_SURFACE_CLASS);
             }
             continue;
           }
-          const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
-            && (!stack || !hasBackingScrim(element, stack, context));
-          if (protectedByMedia) {
-            if (taggedOverlayElements.has(element)) {
+          if (coverage < OVERLAY_MIN_COVERAGE && !occludesIndependentContent(element, stack)) {
+            /* A tagged small layer the lattice did not hit this scan is
+             * unjudgeable, not disqualified: hover tooltips and dropdowns
+             * move with the pointer, and treating absent hit-test evidence as
+             * disproof strips the tag whenever the surface strays off lattice
+             * points - the second half of the singleton-tooltip flap. Only
+             * positive evidence strips: a real lattice stack proving nothing
+             * independent is occluded. */
+            const unjudgeable = taggedOverlayElements.has(element) && stack == null;
+            if (!unjudgeable && taggedOverlayElements.has(element)) {
               taggedOverlayElements.delete(element);
               element.classList.remove(OVERLAY_SURFACE_CLASS);
             }
@@ -706,10 +743,30 @@
     }
   }
 
+  /* Hover-driven tooltips never produce clicks, focus, or keystrokes: the
+   * interaction burst has to listen for hover itself or singleton tooltip
+   * surfaces are only ever painted by accident of unrelated scans. Moving the
+   * mouse across a dense page fires mouseover constantly, so bursts are
+   * capped at one per second - the delayed scans inside a burst already cover
+   * the range of hover-intent delays sites use, and hover tooltips are by
+   * far the slowest-moving surfaces in the overlay population. */
+  const OVERLAY_MOUSEOVER_BURST_THROTTLE_MS = 1000;
+  let lastMouseoverBurstAt = 0;
+
+  function scheduleOverlayMouseoverScan() {
+    const now = Date.now();
+    if (now - lastMouseoverBurstAt < OVERLAY_MOUSEOVER_BURST_THROTTLE_MS) {
+      return;
+    }
+    lastMouseoverBurstAt = now;
+    scheduleOverlayInteractionScan();
+  }
+
   function listenForOverlayInteraction() {
     for (const type of ["click", "focusin", "input", "keyup"]) {
       window.addEventListener(type, scheduleOverlayInteractionScan, { capture: true, passive: true });
     }
+    window.addEventListener("mouseover", scheduleOverlayMouseoverScan, { capture: true, passive: true });
   }
 
   function stopActivationObserver() {

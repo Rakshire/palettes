@@ -382,3 +382,34 @@ reading surfaces there, and both needed the base-background treatment. Lesson
 recorded for future probing: when a selector matches multiple regions of a
 page, verify the chain for the specific region under investigation rather than
 the first match.
+
+## 2026-12-24 — hover-tooltip flapping root-caused on a live item database
+
+User report: item hover tooltips on item-database guide pages showed backing
+inconsistently - some black, some transparent with stat text bleeding over the
+gear grids - and the backing appeared to change colour per hovered element.
+Live probe reproduction found the mechanism in the mutation log of the
+singleton tooltip element (one recycled absolutely positioned
+div under body, shown/hidden by inline style only):
+
+1. hover shows tooltip (inline style only - no observed mutation type);
+   the content swap's childList mutation schedules the scan that tags it;
+2. mouseout hides it; a scan running in the hidden window strips the tag
+   because hidden elements fail every qualification check;
+3. next hover shows it transparent again until the cycle repeats.
+
+Whether any given hover appeared backed depended on the race, exactly
+matching the report. Because the tooltip is designed semi-transparent
+(opacity 0.9), the perceived backing colour also shifts with whatever is
+beneath it when the tag is missing - the "changes colour" symptom.
+
+A second flap hid behind the first: tagged small layers moving with the
+pointer fall off the sample lattice, and the absent hit-test stack was
+treated as disproof of occlusion, stripping the tag again. Both are fixed
+(hidden elements keep tags; lattice-missed tagged layers are unjudgeable,
+not disqualified; media protection evaluates first since it is rect-based).
+Post-fix live verification: eight sequential hovers across equipment slots
+all rendered with consistent opaque backing, and the tooltip text was fully
+separated from the guide content beneath. YouTube/reddit/GitHub regression
+captures showed no blackouts and intact video players.
+

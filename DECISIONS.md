@@ -641,3 +641,40 @@ border colour is deliberately too subtle to delimit anything. Discovery
 shares the overlay scan's lattice hit-tests, so only boxes in sampled regions
 are found; small boxes in lattice gaps are an accepted limitation of the
 bounded design. Default off; enable per site.
+
+## 2026-12-24 — recycled singleton surfaces keep their tags while hidden
+
+Hover tooltips on item-database sites flapped
+between backed and transparent seemingly at random: some hovers showed a solid
+black backing, others bled the page through the stat text. Live probing showed
+the mechanism. These tooltips are singleton elements recycled across every
+hover - one absolutely positioned div under body, shown and hidden purely by
+inline style. The overlay scan stripped its tag whenever a scan happened to
+run while hidden (a hidden element fails every qualification check), so each
+hover became a race between the content-swap mutation scan and the user's
+eyeballs. Two cooperating defects:
+
+1. Strip-on-hide. Hidden-but-connected elements now keep their tags.
+   Invisible paint costs nothing - the element renders nothing either way -
+   and the tag is rejudged whenever the element is visible at scan time.
+   Stripping still happens for disconnected elements (memory hygiene) and for
+   visible elements that genuinely fail qualification.
+2. Strip-on-no-evidence. Small occlusion-tier layers that move with the
+   pointer fall off the lattice between scans; treating the absent hit-test
+   stack as disproof stripped the tag again. A tagged small layer the lattice
+   missed is now unjudgeable rather than disqualified; only positive evidence
+   strips (a real lattice stack proving nothing independent beneath). Media
+   protection was reordered to evaluate before the tier logic because it is
+   rect-based evidence independent of lattice luck - unjudgeable layers must
+   never keep paint over a player.
+
+Hover was also invisible to the interaction scan, whose triggers were clicks,
+focus, and keystrokes - none of which tooltip browsing produces. mouseover
+now triggers the scan burst, throttled to one burst per second because dense
+pages fire it constantly; the burst's internal delays already cover the range
+of hover-intent timing sites use.
+
+The untag-on-close integration test was replaced: the close path no longer
+untags, and that is the deliberate contract. Regression fixtures cover
+mouseover-only painting (static content, so no mutation scan can interfere)
+and backing survival across hide/show cycles.
