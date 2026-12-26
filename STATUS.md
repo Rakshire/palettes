@@ -98,9 +98,7 @@ Initial standalone implementation.
 
 ## Next steps
 
-1. Re-test Google mobile search on Android/IronFox with the signed build: the
-   suggestion layer should be opaque. Record results in `FINDINGS.md`.
-2. Continue manual desktop-site compatibility testing.
+1. Continue manual desktop-site compatibility testing.
 
 ## Verification commands
 

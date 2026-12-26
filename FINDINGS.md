@@ -428,3 +428,12 @@ The changing background colour was the `tr:hover` rule. The site places its
 whole page in one layout table, so the hovered row was about 27,000 pixels
 tall. Tooltip opacity, blamed in the previous entry's first version, was not
 the cause. Test hover behaviour at several window sizes in future.
+
+## 2026-12-26 — signed 0.1.17 confirmed on real devices
+
+The user confirmed two fixes with 0.1.17:
+
+- Hover tooltips on the item database that exposed the window-size problem
+  work well on their desktop display.
+- Google mobile search works well in IronFox on Android. This was the
+  real-device check outstanding since the 0.1.3 overlay fix.
