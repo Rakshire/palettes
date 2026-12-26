@@ -39,7 +39,7 @@
      * positioned element under body, recycled for every hover, shown/hidden
      * purely by inline style. Its author background is what the flatten
      * strips; backing is what separates its stat text from the grid beneath. */
-    #hover-tooltip {
+    .hover-tooltip {
       position: absolute;
       z-index: 100;
       width: 340px;
@@ -65,6 +65,10 @@
     <a class="slot" href="#item-4" data-item="Delta Mail">4</a>
     <a class="slot" href="#item-5" data-item="Epsilon Boots">5</a>
   </div>
+  <div class="slot-grid" id="hide-style-grid">
+    <a class="slot" id="fade-slot" href="#fade">F</a>
+    <a class="slot" id="parked-slot" href="#parked">P</a>
+  </div>
   <div class="content-lines">
     <p>Guide continuation line three</p>
     <p>Guide continuation line four</p>
@@ -75,7 +79,7 @@
     <p>Guide continuation line nine</p>
     <p>Guide continuation line ten</p>
   </div>
-  <div id="hover-tooltip">
+  <div id="hover-tooltip" class="hover-tooltip">
     <strong id="tooltip-name">Preloaded Item</strong>
     <p id="tooltip-stats">DMG+10 ACC+5 Attack+8 Evasion+12 Magic Evasion+15 Haste+2%</p>
   </div>
@@ -83,7 +87,26 @@
     const tooltip = document.getElementById("hover-tooltip");
     const name = document.getElementById("tooltip-name");
     const stats = document.getElementById("tooltip-stats");
-    for (const slot of document.querySelectorAll(".slot")) {
+    /* Two further ways sites hide a recycled tooltip: fading it out, and
+     * parking it outside the viewport. */
+    for (const [slotId, setHidden] of [
+      ["fade-slot", (tip, hidden) => {
+        tip.style.opacity = hidden ? "0" : "1";
+        tip.style.pointerEvents = hidden ? "none" : "auto";
+      }],
+      ["parked-slot", (tip, hidden) => { tip.style.marginLeft = hidden ? "-9999px" : "0"; }],
+    ]) {
+      const slot = document.getElementById(slotId);
+      const rect = slot.getBoundingClientRect();
+      const tip = tooltip.cloneNode(true);
+      tip.id = slotId.replace("slot", "tooltip");
+      tip.style.cssText = `display:block;left:${rect.right + 6}px;top:${rect.top + window.scrollY}px;`;
+      setHidden(tip, true);
+      document.body.append(tip);
+      slot.addEventListener("mouseover", () => setHidden(tip, false));
+      slot.addEventListener("mouseout", () => setHidden(tip, true));
+    }
+    for (const slot of document.querySelectorAll(".slot:not(#hide-style-grid .slot)")) {
       slot.addEventListener("mouseover", (event) => {
         /* Content swap mirrors real item databases; visibility is inline
          * style only, producing no class or childList mutation on the

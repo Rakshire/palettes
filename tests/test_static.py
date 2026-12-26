@@ -326,6 +326,7 @@ class PackagingTests(unittest.TestCase):
         with zipfile.ZipFile(archives[-1]) as archive:
             names = set(archive.namelist())
         expected = {
+            "LICENSE",
             "manifest.json",
             "icons/icon.svg",
             "src/shared/themes.js",

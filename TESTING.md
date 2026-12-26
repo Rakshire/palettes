@@ -77,8 +77,9 @@ install the packaged extension, and assert:
   optional host grants or broad host API permissions, and no obsolete MV3
   runtime recovery UI remains;
 - full-screen overlay layers with meaningful content receive the opaque theme
-  background through the hit-test occlusion scan, while empty scrims, small
-  popups, and media-covering layers are never painted; menu/listbox floating
+  background through the hit-test occlusion scan, while empty scrims and
+  media-covering layers are never painted, and small layers are painted only
+  when they cover independent content; menu/listbox floating
   panels receive opaque panel surfaces declaratively.
 
 ## Manual test matrix

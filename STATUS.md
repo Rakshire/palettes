@@ -1,6 +1,6 @@
 # Palette Themes — current status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 ## Current phase
 
@@ -31,8 +31,6 @@ Initial standalone implementation.
   debounced, user-disableable compatibility scan that checks masks only and
   never inspects colours or image pixels.
 - Added static guardrails keeping that scan bounded.
-- Static tests: 19 passing.
-- Firefox integration tests: 21 passing.
 - Real-site smoke checks: Wikipedia and MDN themed readably; Wikipedia's
   masked toolbar icons were initially invisible and are now visible after the
   compatibility fix. `example.com` DNS resolution failed environmentally during
@@ -74,25 +72,15 @@ Initial standalone implementation.
 
 ## Repository state
 
-- Local git repository initialized on branch `main`.
-- GitHub remote: `git@github.com:Rakshire/palettes.git` (private repository).
-- Mozilla unlisted/self-distribution signing was completed for version 0.1.0.
-  The signed 0.1.0 file downloaded by the user was
-  `8840abb9d033474cbacc-0.1.0.xpi`, SHA-256
-  `868c9a1e01951f95c392af9224aff43b734596d8a63be1e6616656e8c9bc191e`.
-- Current verified development archive: `dist/palette-themes-0.1.16.xpi`,
-  SHA-256 `5d1289c7fbf89d5721b4ccfd37ccc573551b0fa1aacd0321b6d1dd3a0ae897c7`.
-- 0.1.15 was published on GitHub Releases in both AMO-signed and unsigned
-  forms. 0.1.16 fixes hover-tooltip backing flapping (item-database tooltips):
-  hidden singleton surfaces keep their tags, lattice-missed tagged layers are
-  unjudgeable rather than disqualified, media protection evaluates before the
-  tier logic, and mouseover is a throttled interaction-scan trigger.
-  This archive is unsigned and must be submitted to Mozilla signing before
-  permanent installation in normal Firefox/IronFox. The signed 0.1.2 build
-  (approved on AMO with correct Firefox + Firefox for Android 144.0–*
-  compatibility) is the current working Android baseline. Archives under
-  `dist/` are local build artifacts and intentionally not committed.
-- Test state: 23 static tests and 51 Firefox integration tests passing.
+- GitHub remote: `git@github.com:Rakshire/palettes.git` (public, AGPL-3.0).
+- Current version: 0.1.17. It backs hover tooltips at every window size, limits
+  row highlighting to data tables, and ships the licence in the archive.
+- Archives under `dist/` are local build artifacts and are not committed.
+  Release downloads and their SHA-256 hashes are on GitHub Releases.
+- Signing uses Mozilla's unlisted/self-distribution flow. Android
+  compatibility is derived from the manifest.
+- Test state: 24 static tests and 56 Firefox integration tests passing;
+  addons-linter reports no errors, warnings, or notices.
 - Version note: the performance audit work ships as 0.1.4 because 0.1.3 was
   already submitted to AMO before the audit completed. The reading-surface
   background fix (top-level quotations use the base background) then shipped
@@ -103,23 +91,17 @@ Initial standalone implementation.
   media-internal-chrome exclusion for that scan shipped as 0.1.9.
 - Performance state: mutation-workload benchmarks show zero inline-style
   overhead and roughly 25 microseconds worst-case cost per heavy mutation
-  batch with all compatibility fixes enabled; zero cost when pages are quiet.
+  batch with all compatibility fixes enabled. Those benchmarks predate the
+  hover scan, which runs up to three times after the pointer settles.
   See FINDINGS.md for the measurement method and DECISIONS.md for the
   interaction-trigger tradeoff.
 
 ## Next steps
 
-1. Submit `dist/palette-themes-0.1.14.xpi` through the same Mozilla unlisted
-   signing flow when the user is ready; Android compatibility is derived from
-   the manifest automatically (verified with 0.1.2).
-2. Install the signed 0.1.9 file on Android/IronFox and re-test Google mobile
-   search specifically: tapping the search box should show the suggestion layer
-   opaquely, and search results must not bleed through. Also watch other
-   autocomplete/overlay interfaces. Record results in `FINDINGS.md`.
-3. Continue manual desktop-site compatibility testing and consider a wider
-   real-site pass before any public release.
-4. Decide whether the private GitHub repository should eventually become public;
-   do not make it public without explicit user approval.
+1. Sign 0.1.17 and attach the signed archive to its GitHub release.
+2. Re-test Google mobile search on Android/IronFox with the signed build: the
+   suggestion layer should be opaque. Record results in `FINDINGS.md`.
+3. Continue manual desktop-site compatibility testing.
 
 ## Verification commands
 

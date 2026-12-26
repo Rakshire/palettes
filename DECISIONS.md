@@ -237,10 +237,11 @@ states, and preserved background images.
 
 ## 2026-12-14 — SVG files are excluded from image backing too
 
-The raster-only backing still produced small grey rectangles on the interactive site. Inspection showed the affected icons were not inline SVG; they were
-SVG files loaded through ordinary `<img>` elements. These are interface icons
-with the same transparency characteristics as inline SVG, so backing them has
-the same rectangular-artifact problem.
+The raster-only backing still produced small grey rectangles on the interactive
+site. Inspection showed the affected icons were not inline SVG; they were SVG
+files loaded through ordinary `<img>` elements. These are interface icons with
+the same transparency characteristics as inline SVG, so backing them has the
+same rectangular-artifact problem.
 
 The backing selector now excludes image inputs and `img` elements whose source
 contains `.svg`, including query-stringed static asset URLs. This is a simple
@@ -454,18 +455,18 @@ been in progress.
 ## 2026-12-16 — articles are reading surfaces too; no nested-quote elevation
 
 The 0.1.5 blockquote fix was incomplete: live probing of the actual chapter
-content (the earlier probe had accidentally followed the summary's
-ancestor chain) showed chapters render inside `<div role="article">`, a plain container div rather than a blockquote. The
-deliberate decision to keep articles panel-elevated was therefore wrong for
-reading sites: role="article" marks the ENTIRE reading surface there, not a
-feed card. Articles and role="article" now join quotations at the base
-background. The card-feed elevation this sacrifices is cosmetic and minor
-compared to mistinting entire chapters, which is the extension's core use
-case. The nested-quotation elevation rule was also removed: indentation and
-margins already distinguish embedded quotes, and the rule would have retinted
-chapters for authors who wrap entire chapters in quotations. Embedded objects
-that are genuinely sub-surfaces - pre, table, dialog, form, fieldset, notes -
-keep the panel colour.
+content (the earlier probe had accidentally followed the summary's ancestor
+chain) showed chapters render inside `<div role="article">`, a plain container
+div rather than a blockquote. The deliberate decision to keep articles
+panel-elevated was therefore wrong for reading sites: role="article" marks the
+ENTIRE reading surface there, not a feed card. Articles and role="article" now
+join quotations at the base background. The card-feed elevation this sacrifices
+is cosmetic and minor compared to mistinting entire chapters, which is the
+extension's core use case. The nested-quotation elevation rule was also
+removed: indentation and margins already distinguish embedded quotes, and the
+rule would have retinted chapters for authors who wrap entire chapters in
+quotations. Embedded objects that are genuinely sub-surfaces - pre, table,
+dialog, form, fieldset, notes - keep the panel colour.
 
 Also verified during this investigation: the translucent media backing behind
 transparent raster images is NOT a regression - it has existed since the
@@ -522,38 +523,39 @@ shipped an inert scan that integration tests then caught. Live verification
 against the listing site itself is blocked by PerimeterX bot-walling of
 headless browsers, so coverage is fixture-based pending user confirmation.
 
-Follow-up correction after user diagnostics on the live listing site: the
-scan tagged a map-internal overlay layer (parcel/tile chrome sharing the media rect exactly,
-painted above the iframe in stacking order), which erased the map itself - the
-backdrop the feature exists to keep visible. Candidates whose intersection
-with the media covers 90% or more of the media rect are now excluded.
-Legitimate content columns extend beyond the media bounds (the correctly
-tagged column overlaps only about half the map), so geometric coverage
-cleanly separates independent content from media component chrome. The browser
-console diagnostic snippets the user ran were what made this possible; live
-structural data beats speculation when bot-walls block direct probing.
+Follow-up correction after user diagnostics on the live listing site: the scan
+tagged a map-internal overlay layer (parcel/tile chrome sharing the media rect
+exactly, painted above the iframe in stacking order), which erased the map
+itself - the backdrop the feature exists to keep visible. Candidates whose
+intersection with the media covers 90% or more of the media rect are now
+excluded. Legitimate content columns extend beyond the media bounds (the
+correctly tagged column overlaps only about half the map), so geometric
+coverage cleanly separates independent content from media component chrome. The
+browser console diagnostic snippets the user ran were what made this possible;
+live structural data beats speculation when bot-walls block direct probing.
 
 ## 2026-12-21 — scrim-backed modals are exempt from media protection
 
-A map-backed listing site's filters lightbox overlaps the map iframe by
-more than half its area, so the overlay scan's media protection refused to paint it and the panel
-stayed unreadably transparent. The protection exists for video players, whose
-endscreens and control layers must never become opaque; but a modal lightbox
-is a different design contract: its backing scrim already occludes the entire
-page by design, so painting the panel cannot hide anything the design meant
-to keep visible. The scan now records each hit-test candidate's stack and
-exempts finalists that have a backing scrim - a positioned, viewport-covering
-(>=50%), content-free element beneath the candidate that neither contains nor
-is contained by it. The ancestor exclusion is load-bearing: without it, the
-full-viewport layout wrappers every SPA carries would qualify as scrims and
-gut the protection entirely. Two adjacent fixes shipped with it: invisible
-media (visibility:hidden/collapse) no longer counts for protection since
-hidden media shows nothing worth protecting, and a tag/untag flapping bug
-introduced in the stack-tracking restructure - pre-seeded tagged candidates
-never had their stack re-recorded, so the exemption could not be evaluated on
-subsequent scans and tags stripped depending on scan parity. Verified against
-the live site in map view with the real map iframe present; regression
-fixtures cover scrim-backed painting, unscrimped protection, and hidden media.
+A map-backed listing site's filters lightbox overlaps the map iframe by more
+than half its area, so the overlay scan's media protection refused to paint it
+and the panel stayed unreadably transparent. The protection exists for video
+players, whose endscreens and control layers must never become opaque; but a
+modal lightbox is a different design contract: its backing scrim already
+occludes the entire page by design, so painting the panel cannot hide anything
+the design meant to keep visible. The scan now records each hit-test
+candidate's stack and exempts finalists that have a backing scrim - a
+positioned, viewport-covering (>=50%), content-free element beneath the
+candidate that neither contains nor is contained by it. The ancestor exclusion
+is load-bearing: without it, the full-viewport layout wrappers every SPA
+carries would qualify as scrims and gut the protection entirely. Two adjacent
+fixes shipped with it: invisible media (visibility:hidden/collapse) no longer
+counts for protection since hidden media shows nothing worth protecting, and a
+tag/untag flapping bug introduced in the stack-tracking restructure -
+pre-seeded tagged candidates never had their stack re-recorded, so the
+exemption could not be evaluated on subsequent scans and tags stripped
+depending on scan parity. Verified against the live site in map view with the
+real map iframe present; regression fixtures cover scrim-backed painting,
+unscrimped protection, and hidden media.
 
 ## 2026-12-21 — aria-hidden elements are never surfaces
 
@@ -678,3 +680,27 @@ The untag-on-close integration test was replaced: the close path no longer
 untags, and that is the deliberate contract. Regression fixtures cover
 mouseover-only painting (static content, so no mutation scan can interfere)
 and backing survival across hide/show cycles.
+
+## 2026-12-26 — tooltips are found beside the pointer; row hover is for data tables
+
+0.1.16 kept a tooltip's backing once it had been painted, but often never
+painted it in the first place. Two limits scaled with the viewport while
+tooltips do not: the 2% size floor, and the spacing of the sample lattice. A
+300x98 tooltip is 3.2% of a 1366x682 viewport but 0.9% of a 2560x1354 one. The
+original verification used only the smallest size and missed this.
+
+- The scan also samples three rings around the pointer. Layers found there use
+  an absolute floor (6000 square pixels). A layer that contains the pointer is
+  the hovered content itself, such as a stretched link, and is not a tooltip.
+- A small layer that has qualified once stays tagged while it remains a valid
+  surface. This replaces the earlier rule of untagging it when a scan found
+  nothing beneath it, which made one tooltip backed in some places and
+  transparent in others. Media protection still runs first and can untag it.
+- "Hidden" now includes zero opacity and positions outside the viewport.
+- Each mouseover restarts the scan burst, replacing the one-per-second
+  throttle, so scans run when the pointer settles.
+
+The row-hover colour now applies only to tables with a header section. Sites
+that lay out pages with tables have rows the size of the whole page, so the
+old rule recoloured the page background under the pointer. The cost is that
+data tables without a `thead` no longer highlight the hovered row.

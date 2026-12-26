@@ -271,8 +271,9 @@ html[data-palette-themes-active="true"] body tbody tr:nth-of-type(even) {
   background-color: var(--pt-bg-alt) !important;
 }
 
-html[data-palette-themes-active="true"] body tbody tr:hover,
-html[data-palette-themes-active="true"] body tr:hover {
+/* Row highlighting is limited to tables with a header section. Older sites lay
+ * out whole pages with tables, where the hovered row is the entire page. */
+html[data-palette-themes-active="true"] body table:has(> thead) > tbody > tr:hover {
   background-color: var(--pt-row-hover) !important;
 }
 

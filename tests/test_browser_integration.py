@@ -550,6 +550,56 @@ class FirefoxIntegrationTests(unittest.TestCase):
         self.assertTrue(state["tagged"])
         self.assertEqual(state["bg"], "rgb(0, 0, 0)")
 
+    def surface_tagged(self, element_id):
+        return self.driver.execute_script(
+            "return document.getElementById(arguments[0]).classList.contains('palette-themes-overlay-surface')",
+            element_id,
+        )
+
+    def test_hover_tooltip_is_painted_on_large_displays(self):
+        """A tooltip has a fixed pixel size, so on a large display it is well
+        under the relative floor and usually misses the sample lattice."""
+        original = self.driver.get_window_size()
+        self.addCleanup(self.driver.set_window_size, original["width"], original["height"])
+        self.driver.set_window_size(2560, 1440)
+        for index in range(5):
+            with self.subTest(slot=index):
+                self.open_tooltip_fixture()
+                slot = self.driver.find_elements(By.CSS_SELECTOR, "#slot-grid .slot")[index]
+                ActionChains(self.driver).move_to_element(slot).perform()
+                WebDriverWait(self.driver, 4).until(lambda _driver: self.surface_tagged("hover-tooltip"))
+                share = self.driver.execute_script(
+                    """
+                    const rect = document.getElementById('hover-tooltip').getBoundingClientRect();
+                    return rect.width * rect.height / (innerWidth * innerHeight);
+                    """
+                )
+                self.assertLess(share, 0.02)
+
+    def test_faded_and_parked_tooltips_keep_their_backing(self):
+        for kind in ("fade", "parked"):
+            with self.subTest(kind=kind):
+                self.open_tooltip_fixture()
+                slot = self.driver.find_element(By.ID, f"{kind}-slot")
+                ActionChains(self.driver).move_to_element(slot).perform()
+                WebDriverWait(self.driver, 4).until(lambda _driver: self.surface_tagged(f"{kind}-tooltip"))
+                away = self.driver.find_element(By.CSS_SELECTOR, ".content-lines p")
+                ActionChains(self.driver).move_to_element(away).perform()
+                time.sleep(1.5)
+                self.assertTrue(self.surface_tagged(f"{kind}-tooltip"))
+
+    def test_row_hover_highlights_data_tables_only(self):
+        self.driver.get(self.fixture_url("tables.html"))
+        self.wait_for_activation()
+        background = "return getComputedStyle(document.getElementById(arguments[0])).backgroundColor"
+        before = self.driver.execute_script(background, "layout-row")
+        ActionChains(self.driver).move_to_element(self.driver.find_element(By.ID, "layout-text")).perform()
+        self.assertTrue(self.driver.execute_script("return document.getElementById('layout-row').matches(':hover')"))
+        self.assertEqual(self.driver.execute_script(background, "layout-row"), before)
+        ActionChains(self.driver).move_to_element(self.driver.find_element(By.ID, "data-row")).perform()
+        self.assertEqual(self.driver.execute_script(background, "data-row"), "rgb(30, 30, 30)")
+        self.assertEqual(self.driver.execute_script(background, "layout-row"), before)
+
     def test_overlay_fix_can_be_disabled(self):
         self.set_extension_storage({"overlayFix": False})
         self.open_overlay_fixture()

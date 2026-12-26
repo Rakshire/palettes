@@ -174,7 +174,7 @@ the extension is involved even though it does not duplicate DOM nodes. The
 remaining plausible mechanism is occlusion: the surface reset makes sidebar
 chrome transparent, allowing another logo-bearing layer underneath to show
 through. Navigation/sidebar surfaces now receive the opaque base theme
-background. 
+background.
 
 
 ## 2026-12-14 — duplicate logo fix confirmed by user
@@ -376,8 +376,9 @@ decisions based on element semantics alone will misjudge them.
 
 ## 2026-12-16 — chapter containers use role="article" on plain divs
 
-A correction to the earlier finding: the first probe matched the summary's ancestor chain. The actual chapter content sits in plain divs inside a
-`<div role="article">` - no blockquote at all. Both semantic patterns therefore mark
+A correction to the earlier finding: the first probe matched the summary's
+ancestor chain. The actual chapter content sits in plain divs inside a `<div
+role="article">` - no blockquote at all. Both semantic patterns therefore mark
 reading surfaces there, and both needed the base-background treatment. Lesson
 recorded for future probing: when a selector matches multiple regions of a
 page, verify the chain for the specific region under investigation rather than
@@ -399,9 +400,8 @@ div under body, shown/hidden by inline style only):
 3. next hover shows it transparent again until the cycle repeats.
 
 Whether any given hover appeared backed depended on the race, exactly
-matching the report. Because the tooltip is designed semi-transparent
-(opacity 0.9), the perceived backing colour also shifts with whatever is
-beneath it when the tag is missing - the "changes colour" symptom.
+matching the report. The "changes colour" symptom had a separate
+cause, recorded in the 2026-12-26 entry.
 
 A second flap hid behind the first: tagged small layers moving with the
 pointer fall off the sample lattice, and the absent hit-test stack was
@@ -413,3 +413,18 @@ all rendered with consistent opaque backing, and the tooltip text was fully
 separated from the guide content beneath. YouTube/reddit/GitHub regression
 captures showed no blackouts and intact video players.
 
+## 2026-12-26 — tooltip backing depended on window size
+
+Re-testing the same item database at three window sizes, twelve visible
+tooltips each, counting those still transparent after about one second:
+
+| Viewport | 0.1.16 | 0.1.17 |
+|---|---|---|
+| 1366x682 | 1 | 0 |
+| 1920x994 | 8 | 0 |
+| 2560x1354 | 12 | 0 |
+
+The changing background colour was the `tr:hover` rule. The site places its
+whole page in one layout table, so the hovered row was about 27,000 pixels
+tall. Tooltip opacity, blamed in the previous entry's first version, was not
+the cause. Test hover behaviour at several window sizes in future.

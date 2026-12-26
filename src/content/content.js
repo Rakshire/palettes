@@ -42,6 +42,17 @@
   const OVERLAY_SAMPLE_POINTS = Object.freeze(
     [0.06, 0.28, 0.5, 0.72, 0.94].flatMap((fx) => [0.06, 0.28, 0.5, 0.72, 0.94].map((fy) => [fx, fy]))
   );
+  /* Hover tooltips open beside the pointer, usually between lattice points, and
+   * keep a fixed pixel size: on large displays they are a tiny share of the
+   * viewport. The area around the pointer is therefore sampled as well, and
+   * layers found there are held to an absolute size floor, not a relative one. */
+  const OVERLAY_POINTER_MIN_AREA = 6000;
+  const OVERLAY_POINTER_OFFSETS = Object.freeze(
+    [16, 48, 110].flatMap((radius) => (
+      [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]
+        .map(([dx, dy]) => [dx * radius, dy * radius])
+    ))
+  );
   /* Delimitation signals that survive background flattening: rounded corners,
    * shadows, and pre-existing borders mark boxes the original design visually
    * contained. Borderless flat containers are deliberately excluded - ringing
@@ -102,6 +113,8 @@
   let observerStartListenerRegistered = false;
   let overlayFixEnabled = false;
   let overlayScanTimer = 0;
+  let overlayPointerTimers = [];
+  let lastPointer = null;
   const pendingMaskScanRoots = new Set();
   const taggedOverlayElements = new Set();
   const taggedMediaOverlapElements = new Set();
@@ -152,6 +165,8 @@
       clearTimeout(overlayScanTimer);
       overlayScanTimer = 0;
     }
+    overlayPointerTimers.forEach(clearTimeout);
+    overlayPointerTimers = [];
   }
 
   function clearMediaOverlapFixes() {
@@ -299,9 +314,9 @@
     return false;
   }
 
-  /* Cheap structural qualification, evaluated for every hit-test candidate.
-   * The comparatively expensive media-overlap check runs only for finalists. */
-  function overlayElementIsHidden(element) {
+  /* Sites hide recycled layers in several ways: display, visibility, a fade to
+   * zero opacity, or parking them outside the viewport. */
+  function overlayElementIsHidden(element, context) {
     let style;
     try {
       style = getComputedStyle(element);
@@ -311,11 +326,15 @@
     if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
       return true;
     }
-    const rect = element.getBoundingClientRect();
-    return rect.width <= 0 || rect.height <= 0;
+    if (Number.parseFloat(style.opacity) < 0.05) {
+      return true;
+    }
+    return viewportIntersectionArea(element.getBoundingClientRect(), context.viewportWidth, context.viewportHeight) <= 0;
   }
 
-  function qualifiesCheaplyAsOverlay(element, context) {
+  /* Cheap structural qualification, evaluated for every hit-test candidate.
+   * The comparatively expensive media-overlap check runs only for finalists. */
+  function qualifiesCheaplyAsOverlay(element, context, minArea) {
     if (!element || element.nodeType !== 1 || !element.isConnected) {
       return false;
     }
@@ -341,8 +360,7 @@
     if (rectArea(rect) <= 0) {
       return false;
     }
-    const coverage = viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) / context.viewportArea;
-    if (coverage < OVERLAY_MIN_OCCLUSION_COVERAGE) {
+    if (viewportIntersectionArea(rect, context.viewportWidth, context.viewportHeight) < minArea) {
       return false;
     }
     /* Empty positioning shells are not surfaces: consent frameworks and
@@ -558,6 +576,57 @@
     }
   }
 
+  function hitTestStack(x, y) {
+    return viewportPointMediaStack(x, y).slice(0, OVERLAY_MAX_STACK_PER_POINT);
+  }
+
+  function rectContainsPoint(rect, point) {
+    return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+  }
+
+  /* Hit-test stacks per candidate, plus whether it sits beside the pointer. A
+   * layer under the pointer is the hovered content itself (a stretched link or
+   * card overlay), so only layers next to the pointer count as tooltips. */
+  function collectOverlayCandidates(latticeStacks, viewportWidth, viewportHeight) {
+    const candidates = new Map();
+    for (const element of taggedOverlayElements) {
+      candidates.set(element, { stacks: [], besidePointer: false });
+    }
+    for (const stack of latticeStacks) {
+      for (const element of stack) {
+        if (!candidates.has(element)) {
+          candidates.set(element, { stacks: [], besidePointer: false });
+        }
+        candidates.get(element).stacks.push(stack);
+      }
+    }
+    if (!lastPointer) {
+      return candidates;
+    }
+    for (const [dx, dy] of OVERLAY_POINTER_OFFSETS) {
+      const x = lastPointer.x + dx;
+      const y = lastPointer.y + dy;
+      if (x < 0 || y < 0 || x >= viewportWidth || y >= viewportHeight) {
+        continue;
+      }
+      const stack = hitTestStack(x, y);
+      for (const element of stack) {
+        let entry = candidates.get(element);
+        if (!entry) {
+          if (rectContainsPoint(element.getBoundingClientRect(), lastPointer)) {
+            continue;
+          }
+          entry = { stacks: [], besidePointer: true };
+          candidates.set(element, entry);
+        } else if (!entry.besidePointer) {
+          entry.besidePointer = !rectContainsPoint(element.getBoundingClientRect(), lastPointer);
+        }
+        entry.stacks.push(stack);
+      }
+    }
+    return candidates;
+  }
+
   function scanOverlaySurfaces() {
     const root = rootElement();
     if ((!overlayFixEnabled && !mediaOverlapFixEnabled && !boxBordersEnabled) || !root || !root.hasAttribute(PT.ACTIVE_ATTRIBUTE)) {
@@ -578,34 +647,12 @@
       for (const [fractionX, fractionY] of OVERLAY_SAMPLE_POINTS) {
         const x = Math.min(viewportWidth - 1, Math.max(0, Math.round(viewportWidth * fractionX)));
         const y = Math.min(viewportHeight - 1, Math.max(0, Math.round(viewportHeight * fractionY)));
-        let stack = [];
-        try {
-          stack = document.elementsFromPoint(x, y) || [];
-        } catch (_error) {
-          continue;
-        }
-        latticeStacks.push(stack.slice(0, OVERLAY_MAX_STACK_PER_POINT));
+        latticeStacks.push(hitTestStack(x, y));
       }
     }
 
     if (overlayFixEnabled) {
-      /* Candidates remember the first hit-test stack they appeared in: the
-       * stack is the only record of what lies beneath them, which the scrim
-       * exemption and the occlusion tier need. */
-      const candidates = new Map();
-      for (const element of taggedOverlayElements) {
-        candidates.set(element, null);
-      }
-      for (const stack of latticeStacks) {
-        for (const element of stack) {
-          /* Pre-seeded tagged elements enter with a null stack; recording the
-           * real stack for them matters because the scrim exemption cannot be
-           * evaluated without one, and requalification must not strip tags. */
-          if (candidates.get(element) == null) {
-            candidates.set(element, stack);
-          }
-        }
-      }
+      const candidates = collectOverlayCandidates(latticeStacks, viewportWidth, viewportHeight);
 
       /* Media rects are snapshotted lazily: most scans find no candidate that
        * passes the cheap structural checks, so the document-wide media query
@@ -617,23 +664,19 @@
         mediaRects: null,
       };
       const finalists = [];
-      for (const [element, stack] of candidates) {
-        if (qualifiesCheaplyAsOverlay(element, context)) {
-          finalists.push({ element, stack });
-        } else if (taggedOverlayElements.has(element)) {
-          /* Hover tooltips and dropdowns are singleton elements recycled
-           * across activations: they hide between uses, and stripping their
-           * tag whenever a scan happens to run while hidden makes the backing
-           * flap on and off with every hover. Invisible paint costs nothing -
-           * a hidden element renders nothing either way - so tags are only
-           * stripped from elements that can actually be judged: disconnected
-           * ones (memory hygiene) or visible ones that genuinely fail
-           * qualification. Hidden-but-connected elements keep their tag and
-           * are rejudged whenever they are visible at scan time. */
-          if (!element.isConnected || !overlayElementIsHidden(element)) {
-            taggedOverlayElements.delete(element);
-            element.classList.remove(OVERLAY_SURFACE_CLASS);
-          }
+      const latticeMinArea = context.viewportArea * OVERLAY_MIN_OCCLUSION_COVERAGE;
+      const pointerMinArea = Math.min(latticeMinArea, OVERLAY_POINTER_MIN_AREA);
+      for (const [element, { stacks, besidePointer }] of candidates) {
+        const tagged = taggedOverlayElements.has(element);
+        if (qualifiesCheaplyAsOverlay(element, context, tagged || besidePointer ? pointerMinArea : latticeMinArea)) {
+          finalists.push({ element, stacks });
+        } else if (tagged && (!element.isConnected || !overlayElementIsHidden(element, context))) {
+          /* Tooltips and dropdowns are often one element recycled for every
+           * use. Untagging it while hidden makes its backing flicker on each
+           * reopening, and paint on a hidden element shows nothing, so only
+           * disconnected or visibly unqualified elements lose the tag. */
+          taggedOverlayElements.delete(element);
+          element.classList.remove(OVERLAY_SURFACE_CLASS);
         }
       }
       if (finalists.length > 0) {
@@ -661,7 +704,7 @@
           mediaRects.length = 0;
         }
         context.mediaRects = mediaRects;
-        for (const { element, stack } of finalists) {
+        for (const { element, stacks } of finalists) {
           const rect = element.getBoundingClientRect();
           /* Two qualification tiers. Large layers (over the coverage
            * threshold) are occlusion surfaces by size alone. Small floating
@@ -671,12 +714,10 @@
            * separates the overlapping text, and painting layers that occlude
            * nothing would be pure noise. */
           const coverage = viewportIntersectionArea(rect, viewportWidth, viewportHeight) / context.viewportArea;
-          /* Media protection evaluates before everything else: it is
-             rect-based evidence independent of lattice luck, and unjudgeable
-             small layers must never keep paint over a player merely because
-             the lattice missed them this scan. */
+          /* Media protection comes first: a tagged layer must never keep its
+           * paint after moving over a player. */
           const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
-            && (!stack || !hasBackingScrim(element, stack, context));
+            && !stacks.some((stack) => hasBackingScrim(element, stack, context));
           if (protectedByMedia) {
             if (taggedOverlayElements.has(element)) {
               taggedOverlayElements.delete(element);
@@ -684,19 +725,14 @@
             }
             continue;
           }
-          if (coverage < OVERLAY_MIN_COVERAGE && !occludesIndependentContent(element, stack)) {
-            /* A tagged small layer the lattice did not hit this scan is
-             * unjudgeable, not disqualified: hover tooltips and dropdowns
-             * move with the pointer, and treating absent hit-test evidence as
-             * disproof strips the tag whenever the surface strays off lattice
-             * points - the second half of the singleton-tooltip flap. Only
-             * positive evidence strips: a real lattice stack proving nothing
-             * independent is occluded. */
-            const unjudgeable = taggedOverlayElements.has(element) && stack == null;
-            if (!unjudgeable && taggedOverlayElements.has(element)) {
-              taggedOverlayElements.delete(element);
-              element.classList.remove(OVERLAY_SURFACE_CLASS);
-            }
+          /* Once a small layer has proven it covers content it stays tagged:
+           * judging it again at every position would make the same tooltip
+           * backed over text and transparent over a gap. */
+          if (
+            coverage < OVERLAY_MIN_COVERAGE
+            && !taggedOverlayElements.has(element)
+            && !stacks.some((stack) => occludesIndependentContent(element, stack))
+          ) {
             continue;
           }
           if (!element.classList.contains(OVERLAY_SURFACE_CLASS)) {
@@ -743,30 +779,31 @@
     }
   }
 
-  /* Hover-driven tooltips never produce clicks, focus, or keystrokes: the
-   * interaction burst has to listen for hover itself or singleton tooltip
-   * surfaces are only ever painted by accident of unrelated scans. Moving the
-   * mouse across a dense page fires mouseover constantly, so bursts are
-   * capped at one per second - the delayed scans inside a burst already cover
-   * the range of hover-intent delays sites use, and hover tooltips are by
-   * far the slowest-moving surfaces in the overlay population. */
-  const OVERLAY_MOUSEOVER_BURST_THROTTLE_MS = 1000;
-  let lastMouseoverBurstAt = 0;
-
-  function scheduleOverlayMouseoverScan() {
-    const now = Date.now();
-    if (now - lastMouseoverBurstAt < OVERLAY_MOUSEOVER_BURST_THROTTLE_MS) {
-      return;
+  /* Hover tooltips open without clicks, focus, or typing. Each mouseover
+   * restarts the burst, so scans run once the pointer settles on something and
+   * sweeping across a dense page costs nothing beyond resetting timers. */
+  function scheduleOverlayPointerScan() {
+    overlayPointerTimers.forEach(clearTimeout);
+    overlayPointerTimers = [];
+    if (overlayFixEnabled) {
+      overlayPointerTimers = OVERLAY_INTERACTION_SCAN_DELAYS.map((delay) => setTimeout(scanOverlaySurfaces, delay));
     }
-    lastMouseoverBurstAt = now;
-    scheduleOverlayInteractionScan();
+  }
+
+  function rememberPointer(event) {
+    lastPointer = { x: event.clientX, y: event.clientY };
   }
 
   function listenForOverlayInteraction() {
+    const options = { capture: true, passive: true };
     for (const type of ["click", "focusin", "input", "keyup"]) {
-      window.addEventListener(type, scheduleOverlayInteractionScan, { capture: true, passive: true });
+      window.addEventListener(type, scheduleOverlayInteractionScan, options);
     }
-    window.addEventListener("mouseover", scheduleOverlayMouseoverScan, { capture: true, passive: true });
+    window.addEventListener("mousemove", rememberPointer, options);
+    window.addEventListener("mouseover", (event) => {
+      rememberPointer(event);
+      scheduleOverlayPointerScan();
+    }, options);
   }
 
   function stopActivationObserver() {
