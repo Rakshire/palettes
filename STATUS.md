@@ -73,7 +73,7 @@ Initial standalone implementation.
 ## Repository state
 
 - GitHub remote: `git@github.com:Rakshire/palettes.git` (public, AGPL-3.0).
-- Current version: 0.1.17. It backs hover tooltips at every window size, limits
+- Current version: 0.1.17, signed by Mozilla and released on GitHub. It backs hover tooltips at every window size, limits
   row highlighting to data tables, and ships the licence in the archive.
 - Archives under `dist/` are local build artifacts and are not committed.
   Release downloads and their SHA-256 hashes are on GitHub Releases.
@@ -98,10 +98,9 @@ Initial standalone implementation.
 
 ## Next steps
 
-1. Sign 0.1.17 and attach the signed archive to its GitHub release.
-2. Re-test Google mobile search on Android/IronFox with the signed build: the
+1. Re-test Google mobile search on Android/IronFox with the signed build: the
    suggestion layer should be opaque. Record results in `FINDINGS.md`.
-3. Continue manual desktop-site compatibility testing.
+2. Continue manual desktop-site compatibility testing.
 
 ## Verification commands
 
