@@ -452,6 +452,9 @@ about 0.1 seconds after opening, the later ones from the start because the
 card is reused. This check ran in a Chromium-based browser because Google
 blocks automated Firefox; the fixture test covers Firefox.
 
+The user has since confirmed the fix on Google in Firefox with the signed
+0.1.18 build.
+
 ## 2026-12-28 — black videos on a video feed
 
 A tester reported on desktop that Instagram videos never appear. Signed-in
