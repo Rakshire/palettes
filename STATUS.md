@@ -73,10 +73,9 @@ Initial standalone implementation.
 ## Repository state
 
 - GitHub remote: `git@github.com:Rakshire/palettes.git` (public, AGPL-3.0).
-- Current version: 0.1.18, awaiting Mozilla signing. It backs hover cards whose
-  content sits inside `display: contents` elements, and stops blacking out
-  videos in modal viewers and photos under click layers. 0.1.17 is the latest
-  signed release on GitHub.
+- Current version: 0.1.18, signed by Mozilla and released on GitHub. It backs
+  hover cards whose content sits inside `display: contents` elements, and stops
+  blacking out videos in modal viewers and photos under click layers.
 - Archives under `dist/` are local build artifacts and are not committed.
   Release downloads and their SHA-256 hashes are on GitHub Releases.
 - Signing uses Mozilla's unlisted/self-distribution flow. Android
@@ -101,8 +100,7 @@ Initial standalone implementation.
 ## Next steps
 
 1. Confirm the black-video fix with the tester on signed-in Instagram pages.
-2. Sign 0.1.18, then publish it on GitHub Releases.
-3. Continue manual desktop-site compatibility testing.
+2. Continue manual desktop-site compatibility testing.
 
 ## Verification commands
 
