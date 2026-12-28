@@ -704,3 +704,11 @@ The row-hover colour now applies only to tables with a header section. Sites
 that lay out pages with tables have rows the size of the whole page, so the
 old rule recoloured the page background under the pointer. The cost is that
 data tables without a `thead` no longer highlight the hovered row.
+
+## 2026-12-27 — display: contents children count towards an overlay's fill
+
+The empty-shell check adds up the boxes of a layer's direct children. A child
+with `display: contents` has no box, so a fully filled card could measure as
+empty and stay transparent. The check now measures the children of such an
+element in its place, at any depth. Children with `display: none` still count
+as nothing, so genuinely empty shells are still skipped.

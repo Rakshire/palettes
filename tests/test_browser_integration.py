@@ -588,6 +588,16 @@ class FirefoxIntegrationTests(unittest.TestCase):
                 time.sleep(1.5)
                 self.assertTrue(self.surface_tagged(f"{kind}-tooltip"))
 
+    def test_card_with_display_contents_children_is_painted(self):
+        self.open_tooltip_fixture()
+        slot = self.driver.find_element(By.ID, "contents-slot")
+        ActionChains(self.driver).move_to_element(slot).perform()
+        WebDriverWait(self.driver, 4).until(lambda _driver: self.surface_tagged("contents-tooltip"))
+        background = self.driver.execute_script(
+            "return getComputedStyle(document.getElementById('contents-tooltip')).backgroundColor"
+        )
+        self.assertEqual(background, "rgb(0, 0, 0)")
+
     def test_row_hover_highlights_data_tables_only(self):
         self.driver.get(self.fixture_url("tables.html"))
         self.wait_for_activation()

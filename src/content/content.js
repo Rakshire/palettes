@@ -332,6 +332,25 @@
     return viewportIntersectionArea(element.getBoundingClientRect(), context.viewportWidth, context.viewportHeight) <= 0;
   }
 
+  /* A display: contents child has no box of its own; its children are laid out
+   * as if they were direct children, so they are measured in its place. */
+  function childFillArea(element, rect) {
+    const area = rectArea(rect);
+    let filled = 0;
+    for (const child of element.children) {
+      const childRect = child.getBoundingClientRect();
+      if (rectArea(childRect) > 0) {
+        filled += rectangleIntersectionArea(childRect, rect);
+      } else if (getComputedStyle(child).display === "contents") {
+        filled += childFillArea(child, rect);
+      }
+      if (filled >= area) {
+        break;
+      }
+    }
+    return filled;
+  }
+
   /* Cheap structural qualification, evaluated for every hit-test candidate.
    * The comparatively expensive media-overlap check runs only for finalists. */
   function qualifiesCheaplyAsOverlay(element, context, minArea) {
@@ -369,15 +388,7 @@
      * corner), and painting the wrapper blankets the page. Real occlusion
      * panels are filled by their content. Measured from direct child rects -
      * layout siblings rarely overlap, so the area sum is a sound fill proxy. */
-    const area = rectArea(rect);
-    let filled = 0;
-    for (const child of element.children) {
-      filled += rectangleIntersectionArea(child.getBoundingClientRect(), rect);
-      if (filled >= area) {
-        break;
-      }
-    }
-    if (filled / area < OVERLAY_MIN_FILL_RATIO) {
+    if (childFillArea(element, rect) / rectArea(rect) < OVERLAY_MIN_FILL_RATIO) {
       return false;
     }
     return overlayHasMeaningfulContent(element);

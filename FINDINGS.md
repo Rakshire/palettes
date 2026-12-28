@@ -437,3 +437,17 @@ The user confirmed two fixes with 0.1.17:
   work well on their desktop display.
 - Google mobile search works well in IronFox on Android. This was the
   real-device check outstanding since the 0.1.3 overlay fix.
+
+## 2026-12-27 — transparent link preview cards in Google AI Mode
+
+Hovering an inline link in a Google AI Mode answer opens a small fixed-position
+preview card. In 0.1.17 it stayed transparent over the text beneath. The card
+keeps three slots mounted and shows one with `display: contents`; the others
+are `display: none`. No direct child had a box, so the empty-shell check
+rejected the card. Hit-testing and occlusion checks both passed.
+
+The content script was run on the live page before and after the fix. Before,
+the card was transparent. After, three cards in a row were opaque: the first
+about 0.1 seconds after opening, the later ones from the start because the
+card is reused. This check ran in a Chromium-based browser because Google
+blocks automated Firefox; the fixture test covers Firefox.

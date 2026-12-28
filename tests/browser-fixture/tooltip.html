@@ -68,6 +68,7 @@
   <div class="slot-grid" id="hide-style-grid">
     <a class="slot" id="fade-slot" href="#fade">F</a>
     <a class="slot" id="parked-slot" href="#parked">P</a>
+    <a class="slot" id="contents-slot" href="#contents">C</a>
   </div>
   <div class="content-lines">
     <p>Guide continuation line three</p>
@@ -105,6 +106,27 @@
       document.body.append(tip);
       slot.addEventListener("mouseover", () => setHidden(tip, false));
       slot.addEventListener("mouseout", () => setHidden(tip, true));
+    }
+    /* Link preview card that keeps several slots mounted and shows one through
+     * display: contents, so none of its direct children has a box. */
+    {
+      const slot = document.getElementById("contents-slot");
+      const rect = slot.getBoundingClientRect();
+      const card = document.createElement("div");
+      card.id = "contents-tooltip";
+      card.className = "hover-tooltip";
+      card.style.position = "fixed";
+      card.style.left = `${rect.right + 6}px`;
+      card.style.top = `${rect.top}px`;
+      for (const display of ["none", "contents", "none"]) {
+        const preview = document.createElement("div");
+        preview.style.display = display;
+        preview.append(...tooltip.cloneNode(true).children);
+        card.append(preview);
+      }
+      document.body.append(card);
+      slot.addEventListener("mouseover", () => { card.style.display = "block"; });
+      slot.addEventListener("mouseout", () => { card.style.display = "none"; });
     }
     for (const slot of document.querySelectorAll(".slot:not(#hide-style-grid .slot)")) {
       slot.addEventListener("mouseover", (event) => {
