@@ -712,3 +712,21 @@ with `display: contents` has no box, so a fully filled card could measure as
 empty and stay transparent. The check now measures the children of such an
 element in its place, at any depth. Children with `display: none` still count
 as nothing, so genuinely empty shells are still skipped.
+
+## 2026-12-28 — a scrim only lifts protection for media behind it
+
+Media protection stops the overlay scan painting layers that cover a video.
+Since 0.1.10 it was lifted whenever an empty full-size layer (a scrim) lay
+anywhere beneath the candidate, on the assumption that the scrim hid the media.
+In a modal viewer the video is in front of the scrim, so its transparent
+control layer was painted and the video went black. The exemption is now
+decided per media element: it applies only when the scrim lies between the
+candidate and that media. Media that ignores hit-testing is located through
+its containers.
+
+Pictures get a narrower protection. A layer that covers one `<img>` almost
+exactly, with nothing readable in between, is treated as that picture's chrome
+and is not painted. This covers click layers over photos and players still
+showing a poster image. Full-screen search layers are unaffected: they cover
+page text or are much larger than the pictures beneath them. Posters drawn as
+CSS backgrounds are not detected.

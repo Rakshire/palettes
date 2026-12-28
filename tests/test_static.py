@@ -273,7 +273,7 @@ class ContentScriptTests(unittest.TestCase):
             "elementsFromPoint",
             "palette-themes-overlay-surface",
             "OVERLAY_MIN_COVERAGE",
-            "overlaysExternalMedia",
+            "coversMedia",
             "clearOverlayFixes",
             "listenForOverlayInteraction",
             "scheduleOverlayInteractionScan",

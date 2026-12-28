@@ -30,6 +30,7 @@
   const OVERLAY_MIN_OCCLUSION_COVERAGE = 0.02;
   const OVERLAY_MIN_FILL_RATIO = 0.05;
   const OVERLAY_MEDIA_PROTECTION_RATIO = 0.4;
+  const OVERLAY_PICTURE_MATCH_RATIO = 0.85;
   const OVERLAY_MIN_TEXT_LENGTH = 2;
   const OVERLAY_MAX_STACK_PER_POINT = 24;
   const OVERLAY_MEDIA_TAGS = new Set(["VIDEO", "CANVAS", "IFRAME", "OBJECT", "EMBED"]);
@@ -228,55 +229,93 @@
    * notices, chat widgets) cover little of the media and desperately need
    * their opaque backing; endscreens and control layers covering most of a
    * player must still never be painted. */
-  function overlaysExternalMedia(element, rect, area, mediaRects) {
-    for (const entry of mediaRects) {
-      if (element.contains(entry.element) || entry.rect.width <= 0 || entry.rect.height <= 0) {
-        continue;
-      }
-      const mediaArea = rectArea(entry.rect);
-      if (mediaArea > 0 && rectangleIntersectionArea(rect, entry.rect) / mediaArea >= OVERLAY_MEDIA_PROTECTION_RATIO) {
-        return true;
-      }
+  function coversMedia(element, rect, entry) {
+    const mediaArea = rectArea(entry.rect);
+    return mediaArea > 0
+      && !element.contains(entry.element)
+      && rectangleIntersectionArea(rect, entry.rect) / mediaArea >= OVERLAY_MEDIA_PROTECTION_RATIO;
+  }
+
+  function isScrim(element, context) {
+    if (OVERLAY_MEDIA_TAGS.has(element.tagName)) {
+      return false;
     }
-    return false;
+    let style;
+    try {
+      style = getComputedStyle(element);
+    } catch (_error) {
+      return false;
+    }
+    if (style.position !== "fixed" && style.position !== "absolute") {
+      return false;
+    }
+    const coverage = viewportIntersectionArea(element.getBoundingClientRect(), context.viewportWidth, context.viewportHeight) / context.viewportArea;
+    return coverage >= OVERLAY_SCRIM_MIN_COVERAGE && !overlayHasMeaningfulContent(element);
   }
 
   /* A large empty positioned layer beneath a candidate in the hit-test stack
    * is a modal scrim: the design already occludes everything below it, so
-   * media hidden behind the scrim needs no protection and the modal may be
-   * painted. Ancestors and descendants of the candidate are not scrims -
-   * ancestors include the full-viewport layout wrappers every SPA carries,
-   * and descendants are part of the candidate itself. */
-  function hasBackingScrim(element, stack, context) {
-    const candidateIndex = stack.indexOf(element);
-    if (candidateIndex < 0) {
-      return false;
-    }
-    for (const below of stack.slice(candidateIndex + 1)) {
-      if (!below || below.nodeType !== 1 || OVERLAY_MEDIA_TAGS.has(below.tagName)) {
+   * media behind the scrim needs no protection and the modal may be painted.
+   * Media in front of the scrim is what the modal is showing - a video viewer
+   * - and stays protected. Media may ignore hit-testing, so its containers
+   * mark its place in the stack. Ancestors and descendants of the candidate
+   * are not scrims - ancestors include the full-viewport layout wrappers every
+   * SPA carries, and descendants are part of the candidate itself. */
+  function scrimHidesMedia(element, media, stacks, context) {
+    let scrimFound = false;
+    for (const stack of stacks) {
+      const candidateIndex = stack.indexOf(element);
+      if (candidateIndex < 0) {
         continue;
       }
-      if (below.contains(element) || element.contains(below)) {
-        continue;
-      }
-      let style;
-      try {
-        style = getComputedStyle(below);
-      } catch (_error) {
-        continue;
-      }
-      if (style.position !== "fixed" && style.position !== "absolute") {
-        continue;
-      }
-      const coverage = viewportIntersectionArea(below.getBoundingClientRect(), context.viewportWidth, context.viewportHeight) / context.viewportArea;
-      if (coverage < OVERLAY_SCRIM_MIN_COVERAGE) {
-        continue;
-      }
-      if (!overlayHasMeaningfulContent(below)) {
-        return true;
+      for (const below of stack.slice(candidateIndex + 1)) {
+        if (below.contains(element) || element.contains(below)) {
+          continue;
+        }
+        if (below.contains(media)) {
+          return false;
+        }
+        if (isScrim(below, context)) {
+          scrimFound = true;
+          break;
+        }
       }
     }
-    return false;
+    return scrimFound;
+  }
+
+  /* A layer laid over one picture with nothing readable in between is that
+   * picture's own chrome: click targets, captions, tags, or player controls
+   * waiting for their video. Painting it would hide the picture. Search layers
+   * and modals differ by covering page text, or by being much larger than the
+   * pictures beneath them. */
+  function isPictureChrome(element, rect, stacks) {
+    let picture = false;
+    for (const stack of stacks) {
+      const candidateIndex = stack.indexOf(element);
+      if (candidateIndex < 0) {
+        continue;
+      }
+      for (const below of stack.slice(candidateIndex + 1)) {
+        if (below.contains(element) || element.contains(below)) {
+          continue;
+        }
+        if (below.tagName === "IMG") {
+          const pictureRect = below.getBoundingClientRect();
+          const shared = rectangleIntersectionArea(rect, pictureRect);
+          if (
+            shared / rectArea(rect) >= OVERLAY_PICTURE_MATCH_RATIO
+            && shared / rectArea(pictureRect) >= OVERLAY_MEDIA_PROTECTION_RATIO
+          ) {
+            picture = true;
+            break;
+          }
+        } else if (overlayHasMeaningfulContent(below)) {
+          return false;
+        }
+      }
+    }
+    return picture;
   }
 
   function rectArea(rect) {
@@ -726,10 +765,11 @@
            * nothing would be pure noise. */
           const coverage = viewportIntersectionArea(rect, viewportWidth, viewportHeight) / context.viewportArea;
           /* Media protection comes first: a tagged layer must never keep its
-           * paint after moving over a player. */
-          const protectedByMedia = overlaysExternalMedia(element, rect, rectArea(rect), context.mediaRects)
-            && !stacks.some((stack) => hasBackingScrim(element, stack, context));
-          if (protectedByMedia) {
+           * paint after moving over a player or picture. */
+          const protectedByMedia = context.mediaRects.some((entry) => (
+            coversMedia(element, rect, entry) && !scrimHidesMedia(element, entry.element, stacks, context)
+          ));
+          if (protectedByMedia || isPictureChrome(element, rect, stacks)) {
             if (taggedOverlayElements.has(element)) {
               taggedOverlayElements.delete(element);
               element.classList.remove(OVERLAY_SURFACE_CLASS);

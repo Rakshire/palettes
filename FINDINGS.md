@@ -451,3 +451,16 @@ the card was transparent. After, three cards in a row were opaque: the first
 about 0.1 seconds after opening, the later ones from the start because the
 card is reused. This check ran in a Chromium-based browser because Google
 blocks automated Firefox; the fixture test covers Firefox.
+
+## 2026-12-28 — black videos on a video feed
+
+A tester reported on desktop that Instagram videos never appear. Signed-in
+pages could not be inspected. On public pages every video was visible in
+0.1.14, 0.1.15, and 0.1.17, and in 0.1.17 with each feature setting changed.
+
+The public player has a transparent control layer over the video that contains
+text, so only media protection keeps it unpainted. Adding an empty full-size
+layer behind the live player, as a modal viewer does, turned the video black
+in 0.1.17 while its controls stayed visible. The same page was correct with
+the fix. This matches the report, but whether the signed-in pages have such a
+layer is inferred, not observed.

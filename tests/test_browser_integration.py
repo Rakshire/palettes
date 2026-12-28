@@ -598,6 +598,24 @@ class FirefoxIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(background, "rgb(0, 0, 0)")
 
+    def open_picture_case(self, case):
+        self.driver.get("about:blank")
+        self.driver.get(self.fixture_url(f"picture-chrome.html#{case}"))
+        self.wait_for_activation()
+        time.sleep(1.5)
+
+    def test_click_layer_over_a_photo_is_not_painted(self):
+        self.open_picture_case("photo")
+        self.assertFalse(self.surface_tagged("photo-chrome"))
+
+    def test_click_layer_over_a_video_in_a_modal_viewer_is_not_painted(self):
+        self.open_picture_case("viewer")
+        self.assertFalse(self.surface_tagged("viewer-chrome"))
+
+    def test_full_screen_layer_over_wallpaper_and_text_is_painted(self):
+        self.open_picture_case("wallpaper")
+        self.assertTrue(self.surface_tagged("search-layer"))
+
     def test_row_hover_highlights_data_tables_only(self):
         self.driver.get(self.fixture_url("tables.html"))
         self.wait_for_activation()

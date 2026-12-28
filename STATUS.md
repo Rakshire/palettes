@@ -1,6 +1,6 @@
 # Palette Themes — current status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Current phase
 
@@ -74,13 +74,14 @@ Initial standalone implementation.
 
 - GitHub remote: `git@github.com:Rakshire/palettes.git` (public, AGPL-3.0).
 - Current version: 0.1.18, awaiting Mozilla signing. It backs hover cards whose
-  content sits inside `display: contents` elements. 0.1.17 is the latest signed
-  release on GitHub.
+  content sits inside `display: contents` elements, and stops blacking out
+  videos in modal viewers and photos under click layers. 0.1.17 is the latest
+  signed release on GitHub.
 - Archives under `dist/` are local build artifacts and are not committed.
   Release downloads and their SHA-256 hashes are on GitHub Releases.
 - Signing uses Mozilla's unlisted/self-distribution flow. Android
   compatibility is derived from the manifest.
-- Test state: 24 static tests and 57 Firefox integration tests passing;
+- Test state: 24 static tests and 60 Firefox integration tests passing;
   addons-linter reports no errors, warnings, or notices.
 - Version note: the performance audit work ships as 0.1.4 because 0.1.3 was
   already submitted to AMO before the audit completed. The reading-surface
@@ -99,8 +100,9 @@ Initial standalone implementation.
 
 ## Next steps
 
-1. Sign 0.1.18, then publish it on GitHub Releases.
-2. Continue manual desktop-site compatibility testing.
+1. Confirm the black-video fix with the tester on signed-in Instagram pages.
+2. Sign 0.1.18, then publish it on GitHub Releases.
+3. Continue manual desktop-site compatibility testing.
 
 ## Verification commands
 
